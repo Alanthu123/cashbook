@@ -39,14 +39,15 @@ final class LedgerDownload {
             return;
         }
         if (!address.matchesOrigin(url.substring(5)) || receiver != null || pendingSave != null) return;
-        String name = URLUtil.guessFileName(url, disposition, mimeType)
-                .replaceAll("[/\\\\\\p{Cntrl}]", "_");
+        String fallbackName = displayName(URLUtil.guessFileName(url, disposition, mimeType));
         String mime = mimeType == null || mimeType.isEmpty() ? "application/octet-stream" : mimeType;
         String token = UUID.randomUUID().toString();
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         WebMessagePort[] ports = web.createWebMessageChannel();
         receiver = ports[0];
         receiver.setWebMessageCallback(new WebMessagePort.WebMessageCallback() {
+            private String fileName = fallbackName;
+
             @Override
             public void onMessage(WebMessagePort port, WebMessage message) {
                 if (receiver != port) return;
@@ -57,7 +58,7 @@ final class LedgerDownload {
                     Intent save = new Intent(Intent.ACTION_CREATE_DOCUMENT)
                             .addCategory(Intent.CATEGORY_OPENABLE)
                             .setType(mime)
-                            .putExtra(Intent.EXTRA_TITLE, name);
+                            .putExtra(Intent.EXTRA_TITLE, fileName);
                     try {
                         activity.startActivityForResult(save, MainActivity.SAVE_EXPORT);
                     } catch (android.content.ActivityNotFoundException error) {
@@ -67,6 +68,10 @@ final class LedgerDownload {
                 }
                 if (data == null || data.length() > MAX_ENCODED_CHUNK || data.startsWith("error:")) {
                     fail("无法保存文件，应用内支持保存 32 MB 以内的导出文件。");
+                    return;
+                }
+                if (data.startsWith("name:")) {
+                    fileName = displayName(data.substring(5));
                     return;
                 }
                 try {
@@ -84,7 +89,9 @@ final class LedgerDownload {
                 + "const listener=async event=>{"
                 + " if(event.data!==token||!event.ports[0])return;"
                 + " window.removeEventListener('message',listener);const port=event.ports[0];"
-                + " try {const response=await fetch(url);if(!response.ok)throw Error();"
+                + " try {const link=Array.from(document.querySelectorAll('a[download]')).find(a=>a.href===url);"
+                + " if(link&&link.download)port.postMessage('name:'+link.download.slice(0,200));"
+                + " const response=await fetch(url);if(!response.ok)throw Error();"
                 + " const file=await response.blob();if(file.size>" + MAX_EXPORT_BYTES + ")throw Error();"
                 + " for(let start=0;start<file.size;start+=32768){"
                 + " const chunk=new Uint8Array(await file.slice(start,start+32768).arrayBuffer());"
@@ -127,6 +134,11 @@ final class LedgerDownload {
         handler.removeCallbacks(timeout);
         if (receiver != null) receiver.close();
         receiver = null;
+    }
+
+    private static String displayName(String name) {
+        String result = name.replaceAll("[/\\\\\\p{Cntrl}]", "_").trim();
+        return result.isEmpty() || result.equals(".") || result.equals("..") ? "cashbook-export" : result;
     }
 
     private void fail(String message) {
