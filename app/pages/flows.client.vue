@@ -6,6 +6,7 @@
     <!-- 操作栏 -->
     <FlowsToolbar :selected-count="selectedFlows.length" @open-import-export="importDrawer = true"
       @auto-merge="toAutoMergeFlows" @auto-deduplication="toAutoDeduplicationFlows" @create-new="openCreateDialog"
+      @smart-entry="openSmartEntry('voice')"
       @delete-selected="deleteItems" @batch-change-type="toChangeTypeBatch" @open-search="searchDrawer = true"
       @reset-query="resetQuery" />
 
@@ -23,7 +24,7 @@
     <!-- 导入导出抽屉 -->
     <FlowsImportDrawer :show="importDrawer" @close="importDrawer = false" @import-alipay="openCsvImport('alipay')"
       @import-wechat="openCsvImport('wxpay')" @import-jd="openCsvImport('jdFinance')"
-      @custom-import="showFlowCustomImport" @import-json="openJsonImport" @export-json="exportJson"
+      @custom-import="showFlowCustomImport" @import-json="openJsonImport" @import-images="openSmartEntry('image')" @export-json="exportJson"
       @export-csv="exportCsv" @download-template="downloadCsvTemplate" @import-template="importCsvTemplate" />
 
     <!-- CSV流水导入对话框 -->
@@ -62,6 +63,9 @@
 
     <!-- JSON导入对话框 -->
     <FlowJsonImportDialog v-if="showFlowJsonImportDialog" :success-callback="doQuery" />
+    <FlowSmartEntryDialog v-if="smartEntry" v-model:api-key="deepSeekKey"
+      :book-id="smartEntry.bookId" :book-name="smartEntry.bookName" :initial-mode="smartEntry.mode"
+      @close="smartEntry = null" @saved="smartEntrySaved" />
 
     <!-- 批量修改类型对话框 -->
     <div v-if="showBatchChangeDialog" class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4"
@@ -166,6 +170,7 @@ import FlowsStatistics from "@/components/flows/FlowsStatistics.vue";
 import FlowsTable from "@/components/flows/FlowsTable.vue";
 import FlowsSearchDrawer from "@/components/flows/FlowsSearchDrawer.vue";
 import FlowsImportDrawer from "@/components/flows/FlowsImportDrawer.vue";
+import FlowSmartEntryDialog from "@/components/flows/FlowSmartEntryDialog.vue";
 import FlowAutoMergeDialog from "~/components/dialog/FlowAutoMergeDialog.vue";
 import FlowAutoDeduplicationDialog from "~/components/dialog/FlowAutoDeduplicationDialog.vue";
 import FlowEditDialog from "~/components/dialog/FlowEditDialog.vue";
@@ -206,6 +211,8 @@ const flowPageRef = ref<any>({
 const selectedFlows = ref<any[]>([]);
 const searchDrawer = ref(false);
 const importDrawer = ref(false);
+const deepSeekKey = ref("");
+const smartEntry = ref<{ mode: "voice" | "image"; bookId: string; bookName: string } | null>(null);
 const showFlowCustomImportDialog = ref(false);
 const showBatchChangeDialog = ref(false);
 const loading = ref(false);
@@ -713,6 +720,23 @@ const showFlowCustomImport = () => {
 const openJsonImport = () => {
   showFlowJsonImportDialog.value = true;
   importDrawer.value = false;
+};
+
+const openSmartEntry = (mode: "voice" | "image") => {
+  importDrawer.value = false;
+  const bookId = localStorage.getItem("bookId");
+  if (!bookId) {
+    Alert.error("请先选择账本");
+    return;
+  }
+  smartEntry.value = { mode, bookId, bookName: localStorage.getItem("bookName") || "" };
+};
+
+const smartEntrySaved = ({ count, skipped }: { count: number; skipped: number }) => {
+  smartEntry.value = null;
+  const skippedText = skipped ? `，跳过 ${skipped} 笔重复流水` : "";
+  Alert.success(`已入账 ${count} 笔${skippedText}`);
+  doQuery();
 };
 
 const exportJson = () => {

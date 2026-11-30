@@ -30,6 +30,8 @@ export type FlowAvgAggregateOutputType = {
   id: number | null
   userId: number | null
   money: number | null
+  originalMoney: number | null
+  fxRate: number | null
   eliminate: number | null
 }
 
@@ -37,6 +39,8 @@ export type FlowSumAggregateOutputType = {
   id: number | null
   userId: number | null
   money: number | null
+  originalMoney: number | null
+  fxRate: number | null
   eliminate: number | null
 }
 
@@ -49,6 +53,11 @@ export type FlowMinAggregateOutputType = {
   industryType: string | null
   payType: string | null
   money: number | null
+  originalMoney: number | null
+  currency: string | null
+  fxRate: number | null
+  fxDate: string | null
+  sourceImportKey: string | null
   name: string | null
   description: string | null
   invoice: string | null
@@ -66,6 +75,11 @@ export type FlowMaxAggregateOutputType = {
   industryType: string | null
   payType: string | null
   money: number | null
+  originalMoney: number | null
+  currency: string | null
+  fxRate: number | null
+  fxDate: string | null
+  sourceImportKey: string | null
   name: string | null
   description: string | null
   invoice: string | null
@@ -83,6 +97,11 @@ export type FlowCountAggregateOutputType = {
   industryType: number
   payType: number
   money: number
+  originalMoney: number
+  currency: number
+  fxRate: number
+  fxDate: number
+  sourceImportKey: number
   name: number
   description: number
   invoice: number
@@ -97,6 +116,8 @@ export type FlowAvgAggregateInputType = {
   id?: true
   userId?: true
   money?: true
+  originalMoney?: true
+  fxRate?: true
   eliminate?: true
 }
 
@@ -104,6 +125,8 @@ export type FlowSumAggregateInputType = {
   id?: true
   userId?: true
   money?: true
+  originalMoney?: true
+  fxRate?: true
   eliminate?: true
 }
 
@@ -116,6 +139,11 @@ export type FlowMinAggregateInputType = {
   industryType?: true
   payType?: true
   money?: true
+  originalMoney?: true
+  currency?: true
+  fxRate?: true
+  fxDate?: true
+  sourceImportKey?: true
   name?: true
   description?: true
   invoice?: true
@@ -133,6 +161,11 @@ export type FlowMaxAggregateInputType = {
   industryType?: true
   payType?: true
   money?: true
+  originalMoney?: true
+  currency?: true
+  fxRate?: true
+  fxDate?: true
+  sourceImportKey?: true
   name?: true
   description?: true
   invoice?: true
@@ -150,6 +183,11 @@ export type FlowCountAggregateInputType = {
   industryType?: true
   payType?: true
   money?: true
+  originalMoney?: true
+  currency?: true
+  fxRate?: true
+  fxDate?: true
+  sourceImportKey?: true
   name?: true
   description?: true
   invoice?: true
@@ -254,6 +292,11 @@ export type FlowGroupByOutputType = {
   industryType: string | null
   payType: string | null
   money: number | null
+  originalMoney: number | null
+  currency: string | null
+  fxRate: number | null
+  fxDate: string | null
+  sourceImportKey: string | null
   name: string | null
   description: string | null
   invoice: string | null
@@ -294,6 +337,11 @@ export type FlowWhereInput = {
   industryType?: Prisma.StringNullableFilter<"Flow"> | string | null
   payType?: Prisma.StringNullableFilter<"Flow"> | string | null
   money?: Prisma.FloatNullableFilter<"Flow"> | number | null
+  originalMoney?: Prisma.FloatNullableFilter<"Flow"> | number | null
+  currency?: Prisma.StringNullableFilter<"Flow"> | string | null
+  fxRate?: Prisma.FloatNullableFilter<"Flow"> | number | null
+  fxDate?: Prisma.StringNullableFilter<"Flow"> | string | null
+  sourceImportKey?: Prisma.StringNullableFilter<"Flow"> | string | null
   name?: Prisma.StringNullableFilter<"Flow"> | string | null
   description?: Prisma.StringNullableFilter<"Flow"> | string | null
   invoice?: Prisma.StringNullableFilter<"Flow"> | string | null
@@ -311,6 +359,11 @@ export type FlowOrderByWithRelationInput = {
   industryType?: Prisma.SortOrderInput | Prisma.SortOrder
   payType?: Prisma.SortOrderInput | Prisma.SortOrder
   money?: Prisma.SortOrderInput | Prisma.SortOrder
+  originalMoney?: Prisma.SortOrderInput | Prisma.SortOrder
+  currency?: Prisma.SortOrderInput | Prisma.SortOrder
+  fxRate?: Prisma.SortOrderInput | Prisma.SortOrder
+  fxDate?: Prisma.SortOrderInput | Prisma.SortOrder
+  sourceImportKey?: Prisma.SortOrderInput | Prisma.SortOrder
   name?: Prisma.SortOrderInput | Prisma.SortOrder
   description?: Prisma.SortOrderInput | Prisma.SortOrder
   invoice?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -321,6 +374,7 @@ export type FlowOrderByWithRelationInput = {
 
 export type FlowWhereUniqueInput = Prisma.AtLeast<{
   id?: number
+  bookId_sourceImportKey?: Prisma.FlowBookIdSourceImportKeyCompoundUniqueInput
   AND?: Prisma.FlowWhereInput | Prisma.FlowWhereInput[]
   OR?: Prisma.FlowWhereInput[]
   NOT?: Prisma.FlowWhereInput | Prisma.FlowWhereInput[]
@@ -331,13 +385,18 @@ export type FlowWhereUniqueInput = Prisma.AtLeast<{
   industryType?: Prisma.StringNullableFilter<"Flow"> | string | null
   payType?: Prisma.StringNullableFilter<"Flow"> | string | null
   money?: Prisma.FloatNullableFilter<"Flow"> | number | null
+  originalMoney?: Prisma.FloatNullableFilter<"Flow"> | number | null
+  currency?: Prisma.StringNullableFilter<"Flow"> | string | null
+  fxRate?: Prisma.FloatNullableFilter<"Flow"> | number | null
+  fxDate?: Prisma.StringNullableFilter<"Flow"> | string | null
+  sourceImportKey?: Prisma.StringNullableFilter<"Flow"> | string | null
   name?: Prisma.StringNullableFilter<"Flow"> | string | null
   description?: Prisma.StringNullableFilter<"Flow"> | string | null
   invoice?: Prisma.StringNullableFilter<"Flow"> | string | null
   origin?: Prisma.StringNullableFilter<"Flow"> | string | null
   attribution?: Prisma.StringNullableFilter<"Flow"> | string | null
   eliminate?: Prisma.IntNullableFilter<"Flow"> | number | null
-}, "id">
+}, "id" | "bookId_sourceImportKey">
 
 export type FlowOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -348,6 +407,11 @@ export type FlowOrderByWithAggregationInput = {
   industryType?: Prisma.SortOrderInput | Prisma.SortOrder
   payType?: Prisma.SortOrderInput | Prisma.SortOrder
   money?: Prisma.SortOrderInput | Prisma.SortOrder
+  originalMoney?: Prisma.SortOrderInput | Prisma.SortOrder
+  currency?: Prisma.SortOrderInput | Prisma.SortOrder
+  fxRate?: Prisma.SortOrderInput | Prisma.SortOrder
+  fxDate?: Prisma.SortOrderInput | Prisma.SortOrder
+  sourceImportKey?: Prisma.SortOrderInput | Prisma.SortOrder
   name?: Prisma.SortOrderInput | Prisma.SortOrder
   description?: Prisma.SortOrderInput | Prisma.SortOrder
   invoice?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -373,6 +437,11 @@ export type FlowScalarWhereWithAggregatesInput = {
   industryType?: Prisma.StringNullableWithAggregatesFilter<"Flow"> | string | null
   payType?: Prisma.StringNullableWithAggregatesFilter<"Flow"> | string | null
   money?: Prisma.FloatNullableWithAggregatesFilter<"Flow"> | number | null
+  originalMoney?: Prisma.FloatNullableWithAggregatesFilter<"Flow"> | number | null
+  currency?: Prisma.StringNullableWithAggregatesFilter<"Flow"> | string | null
+  fxRate?: Prisma.FloatNullableWithAggregatesFilter<"Flow"> | number | null
+  fxDate?: Prisma.StringNullableWithAggregatesFilter<"Flow"> | string | null
+  sourceImportKey?: Prisma.StringNullableWithAggregatesFilter<"Flow"> | string | null
   name?: Prisma.StringNullableWithAggregatesFilter<"Flow"> | string | null
   description?: Prisma.StringNullableWithAggregatesFilter<"Flow"> | string | null
   invoice?: Prisma.StringNullableWithAggregatesFilter<"Flow"> | string | null
@@ -389,6 +458,11 @@ export type FlowCreateInput = {
   industryType?: string | null
   payType?: string | null
   money?: number | null
+  originalMoney?: number | null
+  currency?: string | null
+  fxRate?: number | null
+  fxDate?: string | null
+  sourceImportKey?: string | null
   name?: string | null
   description?: string | null
   invoice?: string | null
@@ -406,6 +480,11 @@ export type FlowUncheckedCreateInput = {
   industryType?: string | null
   payType?: string | null
   money?: number | null
+  originalMoney?: number | null
+  currency?: string | null
+  fxRate?: number | null
+  fxDate?: string | null
+  sourceImportKey?: string | null
   name?: string | null
   description?: string | null
   invoice?: string | null
@@ -422,6 +501,11 @@ export type FlowUpdateInput = {
   industryType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   payType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   money?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  originalMoney?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  currency?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fxRate?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  fxDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceImportKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   invoice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -439,6 +523,11 @@ export type FlowUncheckedUpdateInput = {
   industryType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   payType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   money?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  originalMoney?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  currency?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fxRate?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  fxDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceImportKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   invoice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -456,6 +545,11 @@ export type FlowCreateManyInput = {
   industryType?: string | null
   payType?: string | null
   money?: number | null
+  originalMoney?: number | null
+  currency?: string | null
+  fxRate?: number | null
+  fxDate?: string | null
+  sourceImportKey?: string | null
   name?: string | null
   description?: string | null
   invoice?: string | null
@@ -472,6 +566,11 @@ export type FlowUpdateManyMutationInput = {
   industryType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   payType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   money?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  originalMoney?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  currency?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fxRate?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  fxDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceImportKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   invoice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -489,12 +588,22 @@ export type FlowUncheckedUpdateManyInput = {
   industryType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   payType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   money?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  originalMoney?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  currency?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fxRate?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  fxDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceImportKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   invoice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   origin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attribution?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   eliminate?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+}
+
+export type FlowBookIdSourceImportKeyCompoundUniqueInput = {
+  bookId: string
+  sourceImportKey: string
 }
 
 export type FlowCountOrderByAggregateInput = {
@@ -506,6 +615,11 @@ export type FlowCountOrderByAggregateInput = {
   industryType?: Prisma.SortOrder
   payType?: Prisma.SortOrder
   money?: Prisma.SortOrder
+  originalMoney?: Prisma.SortOrder
+  currency?: Prisma.SortOrder
+  fxRate?: Prisma.SortOrder
+  fxDate?: Prisma.SortOrder
+  sourceImportKey?: Prisma.SortOrder
   name?: Prisma.SortOrder
   description?: Prisma.SortOrder
   invoice?: Prisma.SortOrder
@@ -518,6 +632,8 @@ export type FlowAvgOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   money?: Prisma.SortOrder
+  originalMoney?: Prisma.SortOrder
+  fxRate?: Prisma.SortOrder
   eliminate?: Prisma.SortOrder
 }
 
@@ -530,6 +646,11 @@ export type FlowMaxOrderByAggregateInput = {
   industryType?: Prisma.SortOrder
   payType?: Prisma.SortOrder
   money?: Prisma.SortOrder
+  originalMoney?: Prisma.SortOrder
+  currency?: Prisma.SortOrder
+  fxRate?: Prisma.SortOrder
+  fxDate?: Prisma.SortOrder
+  sourceImportKey?: Prisma.SortOrder
   name?: Prisma.SortOrder
   description?: Prisma.SortOrder
   invoice?: Prisma.SortOrder
@@ -547,6 +668,11 @@ export type FlowMinOrderByAggregateInput = {
   industryType?: Prisma.SortOrder
   payType?: Prisma.SortOrder
   money?: Prisma.SortOrder
+  originalMoney?: Prisma.SortOrder
+  currency?: Prisma.SortOrder
+  fxRate?: Prisma.SortOrder
+  fxDate?: Prisma.SortOrder
+  sourceImportKey?: Prisma.SortOrder
   name?: Prisma.SortOrder
   description?: Prisma.SortOrder
   invoice?: Prisma.SortOrder
@@ -559,6 +685,8 @@ export type FlowSumOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   money?: Prisma.SortOrder
+  originalMoney?: Prisma.SortOrder
+  fxRate?: Prisma.SortOrder
   eliminate?: Prisma.SortOrder
 }
 
@@ -581,6 +709,11 @@ export type FlowSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   industryType?: boolean
   payType?: boolean
   money?: boolean
+  originalMoney?: boolean
+  currency?: boolean
+  fxRate?: boolean
+  fxDate?: boolean
+  sourceImportKey?: boolean
   name?: boolean
   description?: boolean
   invoice?: boolean
@@ -598,6 +731,11 @@ export type FlowSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   industryType?: boolean
   payType?: boolean
   money?: boolean
+  originalMoney?: boolean
+  currency?: boolean
+  fxRate?: boolean
+  fxDate?: boolean
+  sourceImportKey?: boolean
   name?: boolean
   description?: boolean
   invoice?: boolean
@@ -615,6 +753,11 @@ export type FlowSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   industryType?: boolean
   payType?: boolean
   money?: boolean
+  originalMoney?: boolean
+  currency?: boolean
+  fxRate?: boolean
+  fxDate?: boolean
+  sourceImportKey?: boolean
   name?: boolean
   description?: boolean
   invoice?: boolean
@@ -632,6 +775,11 @@ export type FlowSelectScalar = {
   industryType?: boolean
   payType?: boolean
   money?: boolean
+  originalMoney?: boolean
+  currency?: boolean
+  fxRate?: boolean
+  fxDate?: boolean
+  sourceImportKey?: boolean
   name?: boolean
   description?: boolean
   invoice?: boolean
@@ -640,7 +788,7 @@ export type FlowSelectScalar = {
   eliminate?: boolean
 }
 
-export type FlowOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "bookId" | "day" | "flowType" | "industryType" | "payType" | "money" | "name" | "description" | "invoice" | "origin" | "attribution" | "eliminate", ExtArgs["result"]["flow"]>
+export type FlowOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "bookId" | "day" | "flowType" | "industryType" | "payType" | "money" | "originalMoney" | "currency" | "fxRate" | "fxDate" | "sourceImportKey" | "name" | "description" | "invoice" | "origin" | "attribution" | "eliminate", ExtArgs["result"]["flow"]>
 
 export type $FlowPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Flow"
@@ -654,6 +802,11 @@ export type $FlowPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     industryType: string | null
     payType: string | null
     money: number | null
+    originalMoney: number | null
+    currency: string | null
+    fxRate: number | null
+    fxDate: string | null
+    sourceImportKey: string | null
     name: string | null
     description: string | null
     invoice: string | null
@@ -1091,6 +1244,11 @@ export interface FlowFieldRefs {
   readonly industryType: Prisma.FieldRef<"Flow", 'String'>
   readonly payType: Prisma.FieldRef<"Flow", 'String'>
   readonly money: Prisma.FieldRef<"Flow", 'Float'>
+  readonly originalMoney: Prisma.FieldRef<"Flow", 'Float'>
+  readonly currency: Prisma.FieldRef<"Flow", 'String'>
+  readonly fxRate: Prisma.FieldRef<"Flow", 'Float'>
+  readonly fxDate: Prisma.FieldRef<"Flow", 'String'>
+  readonly sourceImportKey: Prisma.FieldRef<"Flow", 'String'>
   readonly name: Prisma.FieldRef<"Flow", 'String'>
   readonly description: Prisma.FieldRef<"Flow", 'String'>
   readonly invoice: Prisma.FieldRef<"Flow", 'String'>

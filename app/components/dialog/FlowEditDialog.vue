@@ -155,15 +155,27 @@
           <label
             class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1"
           >
-            金额
+            {{ flow?.currency ? "原金额" : "金额" }}
           </label>
           <input
+            v-if="!flow?.currency"
             v-model="flowEdit.money"
             type="number"
             step="0.01"
             placeholder="请输入金额"
             class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           />
+          <div v-else class="space-y-2">
+            <div class="flex gap-2">
+              <input v-model="flowEdit.originalMoney" aria-label="原金额" type="number" step="any"
+                class="min-w-0 flex-1 rounded-md border border-gray-300 bg-white px-3 py-2 dark:border-gray-600 dark:bg-gray-700" />
+              <input v-model.trim="flowEdit.currency" aria-label="币种代码" maxlength="3"
+                class="w-20 rounded-md border border-gray-300 bg-white px-3 py-2 uppercase dark:border-gray-600 dark:bg-gray-700" />
+            </div>
+            <p class="text-xs text-ink-muted dark:text-gray-300">
+              已入账 ¥{{ Number(flow.money).toFixed(2) }} · {{ flow.fxDate }} · 汇率 {{ flow.fxRate }}
+            </p>
+          </div>
         </div>
 
         <!-- 流水归属 -->
@@ -630,7 +642,8 @@ const selectName = (item: string) => {
 
 // 提交表单（新增或修改）
 const confirmForm = async (again: boolean) => {
-  if (!flowEdit.value.flowType || !flowEdit.value.money) {
+  const amount = flow?.currency ? flowEdit.value.originalMoney : flowEdit.value.money;
+  if (!flowEdit.value.flowType || !amount) {
     Alert.error("请填写必要信息");
     return;
   }
@@ -689,6 +702,8 @@ const updateOne = () => {
       flowType: flowEdit.value.flowType,
       industryType: flowEdit.value.industryType,
       money: Number(flowEdit.value.money),
+      currency: flowEdit.value.currency,
+      originalMoney: flowEdit.value.originalMoney,
       payType: flowEdit.value.payType,
       name: flowEdit.value.name,
       description: flowEdit.value.description,

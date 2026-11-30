@@ -36,6 +36,13 @@
           <PlusIcon class="w-4 h-4" />
           新增
         </button>
+        <button
+          @click="$emit('smartEntry')"
+          class="flex-1 md:flex-none px-2 py-1 md:px-3 md:py-2 bg-brand-50 text-brand-800 hover:bg-brand-100 dark:bg-brand-900/40 dark:text-brand-200 rounded-lg transition-colors flex items-center justify-center gap-2 text-sm font-medium"
+        >
+          <MicrophoneIcon class="w-4 h-4" />
+          智能记账
+        </button>
       </div>
 
       <div class="flex flex-col sm:flex-row gap-2">
@@ -91,6 +98,7 @@ import {
   ArrowPathIcon,
   TrashIcon,
   PencilSquareIcon,
+  MicrophoneIcon,
 } from "@heroicons/vue/24/outline";
 
 interface Props {
@@ -104,6 +112,7 @@ defineEmits<{
   autoMerge: [];
   autoDeduplication: [];
   createNew: [];
+  smartEntry: [];
   deleteSelected: [];
   batchChangeType: [];
   openSearch: [];
