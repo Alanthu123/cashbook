@@ -40,7 +40,7 @@
             <th
               class="px-2 py-1 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider"
             >
-              金额
+              金额（人民币）
             </th>
             <th
               class="px-2 py-1 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider"
@@ -141,7 +141,7 @@
                     : 'bg-surface-soft text-ink-secondary dark:bg-surface-darkMuted dark:text-ink-onDark',
                 ]"
               >
-                {{ Number(item.money || 0).toFixed(2) }}
+                ¥{{ Number(item.money || 0).toFixed(2) }}
               </span>
             </td>
             <td
@@ -352,7 +352,7 @@
                       : 'bg-surface-soft text-ink-secondary dark:bg-surface-darkMuted dark:text-ink-onDark',
                   ]"
                 >
-                  {{ Number(item.money || 0).toFixed(2) }}
+                  ¥{{ Number(item.money || 0).toFixed(2) }}
                 </span>
                 <button
                   @click="$emit('editItem', item)"

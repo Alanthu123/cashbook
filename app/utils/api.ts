@@ -18,7 +18,7 @@ export const doApi = {
     return intercepterResponse(res);
   },
   // post 用于大部分业务接口调用
-  post: async <T>(path: string, data?: any): Promise<T> => {
+  post: async <T>(path: string, data?: any, options?: { quiet?: boolean }): Promise<T> => {
     const res = await $fetch<Result<T>>(`${API_PREFIEX}${path}`, {
       method: "POST",
       headers: {
@@ -28,11 +28,11 @@ export const doApi = {
       body: data,
       credentials: "include",
     });
-    return intercepterResponse(res);
+    return intercepterResponse(res, options?.quiet);
   },
 
   // postform 常用于上传文件
-  postform: async <T>(path: string, data: FormData): Promise<T> => {
+  postform: async <T>(path: string, data: FormData, options?: { quiet?: boolean }): Promise<T> => {
     // const formData = new FormData();
     // for (let key in data) {
     //   formData.append(key, data[key]);
@@ -43,7 +43,7 @@ export const doApi = {
       headers: getHeaders(),
       body: data,
     });
-    return intercepterResponse(res);
+    return intercepterResponse(res, options?.quiet);
   },
 
   // download 常用于获取文件，返回结果一般是文件流，常用于实现下载文件、展示图片等功能
@@ -57,7 +57,7 @@ export const doApi = {
   },
 };
 
-const intercepterResponse = <T>(res: Result<T>): T => {
+const intercepterResponse = <T>(res: Result<T>, quiet = false): T => {
   if (res.c == 200) {
     return res.d;
   } else {
@@ -70,7 +70,7 @@ const intercepterResponse = <T>(res: Result<T>): T => {
         query: { callbackUrl: route.fullPath },
       });
     }
-    Alert.error(res.m);
+    if (!quiet) Alert.error(res.m);
     throw Error(res.m);
   }
 };

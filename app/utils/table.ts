@@ -38,6 +38,10 @@ export interface Flow {
   industryType?: string; // 行业分类（支出类型/收入类型）
   payType?: string; // 支付方式/收款方式
   money?: number;
+  originalMoney?: number | null;
+  currency?: string | null;
+  fxRate?: number | null;
+  fxDate?: string | null;
   name?: string;
   description?: string;
   invoice?: string;

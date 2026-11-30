@@ -5,6 +5,8 @@ import { Client } from "pg";
 
 const MIGRATIONS_DIR = path.resolve(process.cwd(), "prisma", "migrations");
 const MIGRATIONS_TABLE = "_prisma_migrations";
+const LEGACY_BASELINE = "20250802081825_add_receivable_table";
+const FLOW_CURRENCY_MIGRATION = "20261201000000_add_flow_currency";
 const LOCK_KEY_1 = 20260517;
 const LOCK_KEY_2 = 4;
 
@@ -158,7 +160,7 @@ async function hasUserTables(client: Client) {
   return Boolean(result.rows[0]?.exists);
 }
 
-async function validateExistingSchemaIsLatest(client: Client) {
+async function validateLegacySchema(client: Client) {
   const tableCountResult = await client.query<{ count: string }>(
     `
       SELECT COUNT(*)::text AS "count"
@@ -200,6 +202,32 @@ async function validateExistingSchemaIsLatest(client: Client) {
     Boolean(receivableResult.rows[0]?.exists) &&
     !legacyPlanResult.rows[0]?.exists
   );
+}
+
+async function detectBaseline(client: Client) {
+  const result = await client.query<{ column_name: string; data_type: string }>(`
+    SELECT column_name, data_type
+    FROM information_schema.columns
+    WHERE table_schema = current_schema() AND table_name = 'Flow'
+      AND column_name IN ('originalMoney', 'currency', 'fxRate', 'fxDate', 'sourceImportKey')
+  `);
+  if (result.rows.length === 0) return LEGACY_BASELINE;
+
+  const types = new Map(result.rows.map(row => [row.column_name, row.data_type]));
+  const indexResult = await client.query<{ exists: boolean }>(`
+    SELECT EXISTS (
+      SELECT 1 FROM pg_indexes
+      WHERE schemaname = current_schema() AND tablename = 'Flow'
+        AND indexname = 'Flow_bookId_sourceImportKey_key'
+        AND indexdef LIKE 'CREATE UNIQUE INDEX % ("bookId", "sourceImportKey")'
+    ) AS "exists"
+  `);
+  if (types.get("originalMoney") === "double precision" && types.get("fxRate") === "double precision" &&
+      types.get("currency") === "text" && types.get("fxDate") === "text" &&
+      types.get("sourceImportKey") === "text" && indexResult.rows[0]?.exists) {
+    return FLOW_CURRENCY_MIGRATION;
+  }
+  throw new Error("Existing Flow currency schema is incomplete. Check the columns and import key index before baselining.");
 }
 
 async function ensureDatabaseExists(target: DatabaseTarget) {
@@ -259,16 +287,16 @@ async function baselineMigrations(
     return;
   }
 
-  const isLatestSchema = await validateExistingSchemaIsLatest(client);
-  if (!isLatestSchema) {
+  if (!(await validateLegacySchema(client))) {
     throw new Error(
       "Existing database schema detected without _prisma_migrations history, and the schema does not match the current expected version. Refusing automatic baseline to avoid duplicate execution or destructive drift."
     );
   }
+  const baseline = await detectBaseline(client);
 
   await client.query("BEGIN");
   try {
-    for (const migration of migrations) {
+    for (const migration of migrations.filter(({ name }) => name <= baseline)) {
       await client.query(
         `INSERT INTO "${MIGRATIONS_TABLE}" ("id", "checksum", "finished_at", "migration_name", "started_at", "applied_steps_count") VALUES ($1, $2, NOW(), $3, NOW(), 1)`,
         [randomUUID(), migration.checksum, migration.name]

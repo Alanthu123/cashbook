@@ -1,4 +1,5 @@
 import prisma from "~~/server/lib/prisma";
+import { isCalendarDate, isCurrencyCode, readOriginalMoney } from "~~/shared/utils/smart-entry";
 
 /**
  * @swagger
@@ -54,6 +55,11 @@ export default defineEventHandler(async (event) => {
   }
   const datas: any[] = [];
   flows.forEach((flow) => {
+    const originalMoney = readOriginalMoney(flow.originalMoney);
+    const hasFx = originalMoney !== null && typeof flow.currency === "string" &&
+      isCurrencyCode(flow.currency) && typeof flow.fxRate === "number" &&
+      Number.isFinite(flow.fxRate) && flow.fxRate > 0 && typeof flow.fxDate === "string" &&
+      isCalendarDate(flow.fxDate) && flow.fxDate <= flow.day;
     datas.push({
       userId,
       bookId: body.bookId,
@@ -66,6 +72,13 @@ export default defineEventHandler(async (event) => {
       payType: flow.payType,
       industryType: flow.type ? flow.type : flow.industryType || "",
       attribution: flow.attribution,
+      ...(hasFx && {
+        originalMoney,
+        currency: flow.currency,
+        fxRate: flow.fxRate,
+        fxDate: flow.fxDate,
+        origin: typeof flow.origin === "string" ? flow.origin : null,
+      }),
     });
   });
   // 在数据库中添加新数据

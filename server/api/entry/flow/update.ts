@@ -1,4 +1,7 @@
 import prisma from "~~/server/lib/prisma";
+import { isCalendarDate, isCurrencyCode, readOriginalMoney } from "~~/shared/utils/smart-entry";
+import { getHistoricalRate, toCny } from "~~/server/utils/historical-fx";
+import { requireSmartBook, smartEntryErrorMessage } from "~~/server/utils/smart-entry-request";
 
 /**
  * @swagger
@@ -55,9 +58,24 @@ export default defineEventHandler(async (event) => {
     description: String(body.description || ""),
     attribution: String(body.attribution || ""),
   };
-  const updated = await prisma.flow.update({
-    where: { id: Number(body.id), bookId: body.bookId },
-    data: flow,
-  });
-  return success(updated);
+  try {
+    const { bookId } = await requireSmartBook(event, String(body.bookId));
+    const where = { id: Number(body.id), bookId };
+    const current = await prisma.flow.findUnique({ where });
+    if (!current) return error("流水记录不存在");
+    if (current.currency) {
+      const currency = String(body.currency ?? current.currency).trim().toUpperCase();
+      const originalMoney = readOriginalMoney(body.originalMoney ?? current.originalMoney);
+      if (originalMoney === null || !isCurrencyCode(currency) || !isCalendarDate(flow.day)) {
+        return error("请填写有效的原金额、币种和交易日期");
+      }
+      const rate = currency === current.currency && flow.day === current.day && current.fxDate && current.fxRate
+        ? { fxDate: current.fxDate, fxRate: current.fxRate }
+        : await getHistoricalRate(currency, flow.day);
+      return success(await prisma.flow.update({ where, data: { ...flow, ...toCny(originalMoney, currency, rate) } }));
+    }
+    return success(await prisma.flow.update({ where, data: flow }));
+  } catch (err) {
+    return error(smartEntryErrorMessage(err));
+  }
 });

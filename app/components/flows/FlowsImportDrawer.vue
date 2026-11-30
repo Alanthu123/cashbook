@@ -39,6 +39,10 @@
       <!-- 功能列表 -->
       <div class="flex-1 overflow-y-auto p-4 space-y-3">
         <!-- 账单导入 -->
+        <button type="button" @click="$emit('importImages')"
+          class="w-full rounded-lg border border-frame-light bg-brand-50 px-4 py-3 text-left text-sm font-semibold text-brand-800 hover:bg-brand-100 dark:border-frame-dark dark:bg-brand-900/20 dark:text-brand-200">
+          图片账单导入
+        </button>
         <div
           class="bg-brand-50 dark:bg-brand-900/20 rounded-lg p-4 border border-frame-light dark:border-frame-dark"
         >
@@ -359,6 +363,7 @@ defineEmits<{
   importJd: [];
   customImport: [];
   importJson: [];
+  importImages: [];
   exportJson: [];
   exportCsv: [];
   downloadTemplate: [];

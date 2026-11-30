@@ -15,7 +15,7 @@
             <p
               class="text-xs md:text-lg font-medium text-brand-600 dark:text-brand-300"
             >
-              {{ Number(statistics?.totalIn || 0).toFixed(2) }}
+              ¥{{ Number(statistics?.totalIn || 0).toFixed(2) }}
             </p>
           </div>
           <PlusIcon class="w-4 h-4 md:w-8 md:h-8 text-green-500" />
@@ -35,7 +35,7 @@
             <p
               class="text-xs md:text-lg font-medium text-state-danger dark:text-state-danger"
             >
-              {{ Number(statistics?.totalOut || 0).toFixed(2) }}
+              ¥{{ Number(statistics?.totalOut || 0).toFixed(2) }}
             </p>
           </div>
           <MinusIcon class="w-4 h-4 md:w-8 md:h-8 text-red-500" />
@@ -55,7 +55,7 @@
             <p
               class="text-xs md:text-lg font-medium text-brand-600 dark:text-brand-300"
             >
-              {{
+              ¥{{
                 Number(
                   (statistics?.totalIn || 0) - (statistics?.totalOut || 0)
                 ).toFixed(2)
@@ -79,7 +79,7 @@
             <p
               class="text-xs md:text-lg font-medium text-ink-secondary dark:text-ink-onDark"
             >
-              {{ Number(statistics?.notInOut || 0).toFixed(2) }}
+              ¥{{ Number(statistics?.notInOut || 0).toFixed(2) }}
             </p>
           </div>
           <MinusCircleIcon class="w-4 h-4 md:w-8 md:h-8 text-gray-500" />
