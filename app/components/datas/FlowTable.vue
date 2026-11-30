@@ -153,7 +153,7 @@
                       : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400',
                   ]"
                 >
-                  {{ Number(item.money || 0).toFixed(2) }}
+                  ¥{{ Number(item.money || 0).toFixed(2) }}
                 </span>
               </td>
               <td
@@ -262,7 +262,7 @@
                   : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400',
               ]"
             >
-              {{ Number(item.money || 0).toFixed(2) }}
+              ¥{{ Number(item.money || 0).toFixed(2) }}
             </span>
           </div>
           <div class="space-y-1 text-xs text-gray-600 dark:text-gray-400">

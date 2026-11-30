@@ -92,7 +92,7 @@ Cashbook记账本。
 
 - **语音记账**需要 HTTPS 或 localhost 和麦克风权限。点「开始说话」，说“今天中午在食堂花了十八元”，点「停止并发送」。系统转写并生成草稿，可继续说“改成二十元”，也可以用文字或直接修改草稿。勾选朗读后，助手会尝试播放语音回复。
 - **图片导入**支持 JPG、PNG、WebP 和 GIF，每批最多选 30 张，每张不超过 10 MB。某张图片识别失败时可单独重试。对识别不清的日期、金额或币种，可在草稿里手动补充。批量确认会跳过同一账本里已经录过的相同图片条目。识别时使用的原图可在导入面板查看，如需长期保留可使用流水原有的小票附件功能。
-- **外币换算**使用 [Frankfurter](https://frankfurter.dev/methodology/) 的历史日参考汇率，按交易日期把 USD、GBP、JPY 等币种折合成人民币。预览和流水记录保留原金额、原币、汇率及其日期。当天没有报价时采用服务商返回的较早报价，有效历史汇率缺失时请核对日期和币种。账本报表按人民币入账金额汇总。可用 JSON 导出备份原币及汇率字段。
+- **外币换算**按交易日期把 USD、GBP、JPY 等币种折合成人民币。流水列表、日历总支出和报表金额统一用人民币。原金额、原币、汇率及其日期可在入账预览和流水编辑中查看，也可随 JSON 导出备份。当天没有报价时采用服务商返回的较早参考汇率，有效历史汇率缺失时请核对日期和币种。[Frankfurter 历史汇率说明](https://frankfurter.dev/methodology/)
 
 这项功能使用 [DeepSeek 图像接口](https://api-docs.deepseek.com/guides/vision/)、[语音识别接口](https://api-docs.deepseek.com/guides/asr/)和[语音合成接口](https://api-docs.deepseek.com/guides/tts/)。自行部署时需要让 Cashbook 服务访问 `api.deepseek.com` 和 `api.frankfurter.dev`。使用 Docker 的部署可从本仓库构建新镜像（`docker build -t cashbook-local:smart-entry .`），然后把现有 Compose 中的 Cashbook 镜像改为 `cashbook-local:smart-entry` 并重新启动。继续使用现有数据库和数据卷。数据库迁移默认在应用启动时应用，如部署关闭了自动迁移，请先用 `npx prisma migrate deploy` 更新数据库。
 

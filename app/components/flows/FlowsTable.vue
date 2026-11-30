@@ -40,7 +40,7 @@
             <th
               class="px-2 py-1 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider"
             >
-              金额
+              金额（人民币）
             </th>
             <th
               class="px-2 py-1 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider"
@@ -141,11 +141,8 @@
                     : 'bg-surface-soft text-ink-secondary dark:bg-surface-darkMuted dark:text-ink-onDark',
                 ]"
               >
-                {{ item.currency ? "¥" : "" }}{{ Number(item.money || 0).toFixed(2) }}
+                ¥{{ Number(item.money || 0).toFixed(2) }}
               </span>
-              <p v-if="item.currency && item.currency !== 'CNY'" class="text-xs text-ink-muted dark:text-gray-300">
-                {{ item.originalMoney }} {{ item.currency }}
-              </p>
             </td>
             <td
               class="px-2 py-1 text-sm text-ink-secondary dark:text-ink-onDark max-w-32 truncate"
@@ -355,10 +352,7 @@
                       : 'bg-surface-soft text-ink-secondary dark:bg-surface-darkMuted dark:text-ink-onDark',
                   ]"
                 >
-                  {{ item.currency ? "¥" : "" }}{{ Number(item.money || 0).toFixed(2) }}
-                </span>
-                <span v-if="item.currency && item.currency !== 'CNY'" class="text-ink-muted dark:text-gray-300">
-                  {{ item.originalMoney }} {{ item.currency }}
+                  ¥{{ Number(item.money || 0).toFixed(2) }}
                 </span>
                 <button
                   @click="$emit('editItem', item)"
@@ -496,8 +490,6 @@ interface FlowItem {
   industryType: string;
   payType: string;
   money: number;
-  originalMoney?: number | null;
-  currency?: string | null;
   name: string;
   invoice: string;
   description: string;

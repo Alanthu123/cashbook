@@ -20,7 +20,7 @@
                   总收入
                 </p>
                 <p class="text-sm md:text-2xl font-bold text-brand-700 dark:text-brand-300">
-                  {{ getInMonth().toFixed(2) }}
+                  ¥{{ getInMonth().toFixed(2) }}
                 </p>
               </div>
             </div>
@@ -42,7 +42,7 @@
                   总支出
                 </p>
                 <p class="text-sm md:text-2xl font-bold text-state-danger">
-                  {{ getOutMonth().toFixed(2) }}
+                  ¥{{ getOutMonth().toFixed(2) }}
                 </p>
               </div>
             </div>
@@ -71,7 +71,7 @@
                   ? 'text-brand-700 dark:text-brand-300'
                   : 'text-state-warning'
                   ">
-                  {{ balance.toFixed(2) }}
+                  ¥{{ balance.toFixed(2) }}
                 </p>
               </div>
             </div>
