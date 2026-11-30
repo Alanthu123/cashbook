@@ -98,7 +98,7 @@ Cashbook记账本。
 
 ## Android 客户端
 
-Android 版可安装在 Android 8.0 及以上设备。首次打开时填写自己部署的 Cashbook 地址，顶部「存储」可查看手机上的应用和数据总占用。版本更新可用同签名的新 APK 原地安装，账本继续保存在服务端。[Android 构建与版本维护](android/README.md)
+Android 1.1 支持手机本地账本、DeepSeek 图片和语音记账以及本机 API 费用估算。手动人民币记账可以离线使用，识别时填写自己的 DeepSeek API 密钥。顶部「存储」可查看手机上的应用和数据总占用。版本更新可用同签名的新 APK 覆盖安装。[Android 构建与版本维护](android/README.md)
 
 ## Star
 

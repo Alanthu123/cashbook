@@ -49,6 +49,10 @@ $generated = (New-Item -ItemType Directory (Join-Path $stage 'generated')).FullN
 $logoDir = (New-Item -ItemType Directory (Join-Path $assets 'drawable-nodpi')).FullName
 Copy-Item -Path "$PSScriptRoot/app/res/*" -Destination $assets -Recurse
 Copy-Item -LiteralPath "$PSScriptRoot/../public/logo.png" -Destination "$logoDir/cashbook_logo.png"
+$webAssets = (New-Item -ItemType Directory (Join-Path $stage 'assets')).FullName
+Copy-Item -Path "$PSScriptRoot/app/assets/*" -Destination $webAssets
+Copy-Item -LiteralPath "$PSScriptRoot/../public/logo.png" -Destination "$webAssets/logo.png"
+Copy-Item -LiteralPath "$PSScriptRoot/../shared/cashbook-prompts.json" -Destination $webAssets
 if (-not $Output) { $Output = Join-Path $buildRoot "Cashbook-Android-$($versions.versionName).apk" }
 $Output = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Output)
 
@@ -65,7 +69,7 @@ try {
     $aligned = Join-Path $stage 'aligned.apk'
     $signed = Join-Path $stage 'signed.apk'
     Invoke-BuildTool $aapt @('compile', '--dir', $assets, '-o', $resources)
-    Invoke-BuildTool $aapt @('link', '-o', $unsigned, '-I', $androidJar,
+    Invoke-BuildTool $aapt @('link', '-o', $unsigned, '-I', $androidJar, '-A', $webAssets,
         '--manifest', "$PSScriptRoot/app/AndroidManifest.xml", '--java', $generated,
         '--min-sdk-version', $versions.minSdk, '--target-sdk-version', $versions.targetSdk,
         '--version-code', $versions.versionCode, '--version-name', $versions.versionName, $resources)

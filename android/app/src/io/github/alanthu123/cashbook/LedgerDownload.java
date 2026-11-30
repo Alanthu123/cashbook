@@ -18,7 +18,7 @@ import org.json.JSONObject;
 final class LedgerDownload {
     private static final int MAX_EXPORT_BYTES = 32 * 1024 * 1024;
     private static final int MAX_ENCODED_CHUNK = 64 * 1024;
-    private final MainActivity activity;
+    private final ServerActivity activity;
     private final WebView web;
     private final ServerAddress address;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -26,7 +26,7 @@ final class LedgerDownload {
     private WebMessagePort receiver;
     private byte[] pendingSave;
 
-    LedgerDownload(MainActivity activity, WebView web, ServerAddress address) {
+    LedgerDownload(ServerActivity activity, WebView web, ServerAddress address) {
         this.activity = activity;
         this.web = web;
         this.address = address;
@@ -60,7 +60,7 @@ final class LedgerDownload {
                             .setType(mime)
                             .putExtra(Intent.EXTRA_TITLE, fileName);
                     try {
-                        activity.startActivityForResult(save, MainActivity.SAVE_EXPORT);
+                        activity.startActivityForResult(save, ServerActivity.SAVE_EXPORT);
                     } catch (android.content.ActivityNotFoundException error) {
                         fail("找不到用于保存备份的应用。");
                     }
