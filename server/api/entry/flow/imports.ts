@@ -43,15 +43,16 @@ export default defineEventHandler(async (event) => {
 
   // add/overwrite
   const mode = String(body.mode);
-  const flows: any[] = body.flows;
+  const flows: unknown = body.flows;
+  if (!Array.isArray(flows) || !flows.length ||
+      flows.some(flow => !flow || typeof flow !== "object" || Array.isArray(flow))) {
+    return error("没有可导入的流水记录");
+  }
   const userId = await getUserId(event);
-
-  if (mode == "overwrite") {
-    const del = await prisma.flow.deleteMany({
-      where: {
-        bookId: body.bookId,
-      },
-    });
+  const bookId = String(body.bookId);
+  const member = userId && await prisma.book.findFirst({ where: { bookId, userId }, select: { id: true } });
+  if (!member) {
+    return error("你没有这个账本的访问权限");
   }
   const datas: any[] = [];
   flows.forEach((flow) => {
@@ -62,7 +63,7 @@ export default defineEventHandler(async (event) => {
       isCalendarDate(flow.fxDate) && flow.fxDate <= flow.day;
     datas.push({
       userId,
-      bookId: body.bookId,
+      bookId,
       name: flow.name,
       day: flow.day,
       description: flow.description,
@@ -81,9 +82,14 @@ export default defineEventHandler(async (event) => {
       }),
     });
   });
-  // 在数据库中添加新数据
-  const created = await prisma.flow.createMany({
-    data: datas,
-  });
+  const create = prisma.flow.createMany({ data: datas });
+  if (mode === "overwrite") {
+    const [, created] = await prisma.$transaction([
+      prisma.flow.deleteMany({ where: { bookId } }),
+      create,
+    ]);
+    return success(created);
+  }
+  const created = await create;
   return success(created);
 });

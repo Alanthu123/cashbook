@@ -6,6 +6,7 @@ data
 .nitro
 .cache
 dist
+/android/build/
 
 # Node dependencies
 node_modules

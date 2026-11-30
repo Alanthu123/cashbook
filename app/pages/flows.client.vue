@@ -163,6 +163,7 @@ import {
   exportCsv as exportCsvFile,
 } from "~/utils/fileUtils";
 import type { Page } from "~/utils/model";
+import { serializeLedgerBackup } from "~~/shared/utils/ledger-backup";
 import { Alert } from "~/utils/alert";
 import { Confirm } from "~/utils/confirm";
 import FlowsToolbar from "@/components/flows/FlowsToolbar.vue";
@@ -742,13 +743,13 @@ const smartEntrySaved = ({ count, skipped }: { count: number; skipped: number })
 const exportJson = () => {
   const bookName = localStorage.getItem("bookName");
   doApi
-    .post("api/entry/flow/list", {
+    .post<object[]>("api/entry/flow/list", {
       ...flowQuery.value,
       bookId: localStorage.getItem("bookId"),
     })
     .then((data) => {
       const fileName = bookName + "-" + new Date().getTime() + ".json";
-      exportJsonFile(fileName, JSON.stringify(data));
+      exportJsonFile(fileName, serializeLedgerBackup(data));
       Alert.success("导出成功");
     })
     .catch(() => {

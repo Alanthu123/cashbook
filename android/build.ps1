@@ -1,0 +1,100 @@
+param(
+    [Parameter(Mandatory)] [string] $KeyStore,
+    [string] $SdkRoot = $env:ANDROID_HOME,
+    [string] $JavaHome = $env:JAVA_HOME,
+    [string] $VersionFile = (Join-Path $PSScriptRoot 'version.properties'),
+    [string] $Output
+)
+
+$ErrorActionPreference = 'Stop'
+if (-not $SdkRoot -or -not $JavaHome) {
+    throw 'Set ANDROID_HOME and JAVA_HOME or pass -SdkRoot and -JavaHome.'
+}
+$SdkRoot = (Resolve-Path -LiteralPath $SdkRoot).Path
+$JavaHome = (Resolve-Path -LiteralPath $JavaHome).Path
+$KeyStore = (Resolve-Path -LiteralPath $KeyStore).Path
+$versions = ConvertFrom-StringData (Get-Content -Raw -LiteralPath $VersionFile)
+[xml] $manifest = Get-Content -Raw -LiteralPath "$PSScriptRoot/app/AndroidManifest.xml"
+if ($manifest.manifest.package -ne $versions.applicationId) {
+    throw 'The Android package ID must match version.properties.'
+}
+if ($versions.versionCode -notmatch '^[1-9][0-9]*$' -or
+    $versions.versionName -notmatch '^[0-9]+(?:\.[0-9]+){1,2}$' -or
+    $versions.signingCertificateSha256 -notmatch '^[A-Fa-f0-9]{64}$') {
+    throw 'Invalid Android version or signing certificate metadata.'
+}
+
+$buildTools = Join-Path $SdkRoot "build-tools/$($versions.buildTools)"
+$androidJar = Join-Path $SdkRoot "platforms/android-$($versions.targetSdk)/android.jar"
+$javac = Join-Path $JavaHome 'bin/javac.exe'
+$aapt = Join-Path $buildTools 'aapt2.exe'
+$d8 = Join-Path $buildTools 'd8.bat'
+$zipalign = Join-Path $buildTools 'zipalign.exe'
+$signer = Join-Path $buildTools 'apksigner.bat'
+foreach ($path in @($androidJar, $javac, $aapt, $d8, $zipalign, $signer)) {
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing Android build tool $path" }
+}
+
+function Invoke-BuildTool([string] $Tool, [string[]] $Arguments) {
+    & $Tool @Arguments
+    if ($LASTEXITCODE -ne 0) { throw "$([IO.Path]::GetFileName($Tool)) failed with exit code $LASTEXITCODE." }
+}
+
+$buildRoot = Join-Path $PSScriptRoot 'build'
+$stage = (New-Item -ItemType Directory -Force (Join-Path $buildRoot ([guid]::NewGuid().ToString('N')))).FullName
+$assets = (New-Item -ItemType Directory (Join-Path $stage 'res')).FullName
+$dexDir = (New-Item -ItemType Directory (Join-Path $stage 'dex')).FullName
+$classes = (New-Item -ItemType Directory (Join-Path $stage 'classes')).FullName
+$generated = (New-Item -ItemType Directory (Join-Path $stage 'generated')).FullName
+$logoDir = (New-Item -ItemType Directory (Join-Path $assets 'drawable-nodpi')).FullName
+Copy-Item -Path "$PSScriptRoot/app/res/*" -Destination $assets -Recurse
+Copy-Item -LiteralPath "$PSScriptRoot/../public/logo.png" -Destination "$logoDir/cashbook_logo.png"
+if (-not $Output) { $Output = Join-Path $buildRoot "Cashbook-Android-$($versions.versionName).apk" }
+$Output = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Output)
+
+$originalJavaHome = $env:JAVA_HOME
+$temporaryPassword = -not $env:CASHBOOK_ANDROID_SIGNING_PASSWORD
+try {
+    if ($temporaryPassword) {
+        $securePassword = Read-Host 'Android signing key password' -AsSecureString
+        $env:CASHBOOK_ANDROID_SIGNING_PASSWORD = [Net.NetworkCredential]::new('', $securePassword).Password
+    }
+    $env:JAVA_HOME = $JavaHome
+    $resources = Join-Path $stage 'resources.zip'
+    $unsigned = Join-Path $stage 'unsigned.apk'
+    $aligned = Join-Path $stage 'aligned.apk'
+    $signed = Join-Path $stage 'signed.apk'
+    Invoke-BuildTool $aapt @('compile', '--dir', $assets, '-o', $resources)
+    Invoke-BuildTool $aapt @('link', '-o', $unsigned, '-I', $androidJar,
+        '--manifest', "$PSScriptRoot/app/AndroidManifest.xml", '--java', $generated,
+        '--min-sdk-version', $versions.minSdk, '--target-sdk-version', $versions.targetSdk,
+        '--version-code', $versions.versionCode, '--version-name', $versions.versionName, $resources)
+    $javaSources = @(Get-ChildItem -Path "$PSScriptRoot/app/src", $generated -Recurse -File -Filter '*.java' |
+        ForEach-Object FullName)
+    Invoke-BuildTool $javac (@('-encoding', 'UTF-8', '--release', '8', '-classpath', $androidJar, '-d', $classes) + $javaSources)
+    $classFiles = @(Get-ChildItem -LiteralPath $classes -Recurse -File -Filter '*.class' | ForEach-Object FullName)
+    Invoke-BuildTool $d8 (@('--lib', $androidJar, '--min-api', $versions.minSdk, '--output', $dexDir) + $classFiles)
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $archive = [IO.Compression.ZipFile]::Open($unsigned, [IO.Compression.ZipArchiveMode]::Update)
+    try {
+        $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+            $archive, (Join-Path $dexDir 'classes.dex'), 'classes.dex', [IO.Compression.CompressionLevel]::Optimal)
+    } finally { $archive.Dispose() }
+    Invoke-BuildTool $zipalign @('-P', '16', '-f', '4', $unsigned, $aligned)
+    Invoke-BuildTool $signer @('sign', '--ks', $KeyStore, '--ks-key-alias', 'cashbook-android',
+        '--ks-pass', 'env:CASHBOOK_ANDROID_SIGNING_PASSWORD',
+        '--key-pass', 'env:CASHBOOK_ANDROID_SIGNING_PASSWORD', '--out', $signed, $aligned)
+    $verification = & $signer verify --verbose --print-certs $signed
+    if ($LASTEXITCODE -ne 0) { throw 'Android APK signature validation failed.' }
+    $cert = [regex]::Match(($verification -join "\n"), 'certificate SHA-256 digest:\s*([0-9a-fA-F]{64})')
+    if (-not $cert.Success -or $cert.Groups[1].Value -ne $versions.signingCertificateSha256) {
+        throw 'The signing certificate differs from the existing Cashbook Android release.'
+    }
+    Invoke-BuildTool $zipalign @('-c', '-P', '16', '4', $signed)
+    New-Item -ItemType Directory -Force (Split-Path -Parent $Output) | Out-Null
+    Copy-Item -LiteralPath $signed -Destination $Output -Force
+    Get-Item -LiteralPath $Output | Select-Object FullName, Length
+} finally {
+    $env:JAVA_HOME = $originalJavaHome
+    if ($temporaryPassword) { Remove-Item Env:CASHBOOK_ANDROID_SIGNING_PASSWORD -ErrorAction SilentlyContinue }
+}

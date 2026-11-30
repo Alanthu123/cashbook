@@ -147,6 +147,7 @@
 
 <script setup lang="ts">
 import { showFlowJsonImportDialog } from "~/utils/flag";
+import { parseLedgerBackup } from "~~/shared/utils/ledger-backup";
 import { ref } from "vue";
 import {
   XMarkIcon,
@@ -187,6 +188,7 @@ const formatFileSize = (bytes: number): string => {
 const onFileChange = (event: Event) => {
   const target = event.target as HTMLInputElement;
   const file = target.files?.[0];
+  jsonFlows.value = [];
   if (file) {
     jsonFile.value = file;
     readJsonInfo();
@@ -208,9 +210,10 @@ const readJsonInfo = () => {
 
   // 设置文件读取完成后的回调函数
   reader.onload = (event) => {
+    if (jsonFile.value !== file) return;
     try {
       // 将读取的文本解析为JSON对象
-      jsonFlows.value = JSON.parse(String(event.target?.result));
+      jsonFlows.value = parseLedgerBackup<Flow>(String(event.target?.result));
       jsonFlows.value.forEach((flow) => {
         // 数据处理
         flow.bookId = bookId || "0";
@@ -223,7 +226,7 @@ const readJsonInfo = () => {
         Alert.warning("未发现流水数据，请检查文件哦");
       }
     } catch (error) {
-      Alert.error("文件内容好像不太对哦");
+      Alert.error(error instanceof Error ? error.message : "账本备份文件格式有误");
     }
   };
 

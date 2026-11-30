@@ -96,6 +96,10 @@ Cashbook记账本。
 
 这项功能使用 [DeepSeek 图像接口](https://api-docs.deepseek.com/guides/vision/)、[语音识别接口](https://api-docs.deepseek.com/guides/asr/)和[语音合成接口](https://api-docs.deepseek.com/guides/tts/)。自行部署时需要让 Cashbook 服务访问 `api.deepseek.com` 和 `api.frankfurter.dev`。使用 Docker 的部署可从本仓库构建新镜像（`docker build -t cashbook-local:smart-entry .`），然后把现有 Compose 中的 Cashbook 镜像改为 `cashbook-local:smart-entry` 并重新启动。继续使用现有数据库和数据卷。数据库迁移默认在应用启动时应用，如部署关闭了自动迁移，请先用 `npx prisma migrate deploy` 更新数据库。
 
+## Android 客户端
+
+Android 版可安装在 Android 8.0 及以上设备。首次打开时填写自己部署的 Cashbook 地址，顶部「存储」可查看手机上的应用和数据总占用。版本更新可用同签名的新 APK 原地安装，账本继续保存在服务端。[Android 构建与版本维护](android/README.md)
+
 ## Star
 
 [![Star History Chart](https://api.star-history.com/svg?repos=dingdangdog/cashbook&type=Date)](https://star-history.com/#dingdangdog/cashbook&Date)
