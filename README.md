@@ -98,7 +98,7 @@ Cashbook记账本。
 
 ## Android 客户端
 
-Android 1.1 支持手机本地账本、DeepSeek 图片和语音记账以及本机 API 费用估算。手动人民币记账可以离线使用，识别时填写自己的 DeepSeek API 密钥。顶部「存储」可查看手机上的应用和数据总占用。版本更新可用同签名的新 APK 覆盖安装。[Android 构建与版本维护](android/README.md)
+Android 1.2 支持手机本地账本、批量选图、人民币实付优先、分类统计、左滑流水操作和按住录音。手动人民币记账可以离线使用。使用同签名的 APK 覆盖安装会保留流水和已有 DeepSeek 密钥。[Android 构建与版本维护](android/README.md)
 
 ## Star
 

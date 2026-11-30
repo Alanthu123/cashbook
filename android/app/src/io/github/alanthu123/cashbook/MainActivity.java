@@ -3,6 +3,7 @@ package io.github.alanthu123.cashbook;
 import android.Manifest;
 import android.app.Activity;
 import android.content.ClipData;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
@@ -14,6 +15,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
+import android.provider.MediaStore;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -45,10 +47,12 @@ public final class MainActivity extends Activity {
     private static final String ORIGIN = "https://appassets.androidplatform.net";
     private static final int PICK = 10;
     private static final int MIC = 11;
+    private static final int MAX_PHOTOS = 30;
     private static final int IMAGE_LIMIT = 10 * 1024 * 1024;
     private static final int BACKUP_LIMIT = 32 * 1024 * 1024;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final VoiceRecorder recorder = new VoiceRecorder();
+    private final ArrayList<Uri> photoQueue = new ArrayList<>();
     private volatile boolean stopPhotoQueue;
     private volatile boolean recording;
     private volatile boolean foreground;
@@ -180,10 +184,10 @@ public final class MainActivity extends Activity {
                             Uri.parse("https://api-docs.deepseek.com/quick_start/pricing/")));
                     reply(id, true);
                     return;
-                case "photos":
+                case "pickPhotos":
                 case "restore":
                 case "export":
-                    chooseFile(id, action);
+                    chooseFile(id, action, args.optBoolean("fromFiles"));
                     return;
                 case "record":
                     if (!vault.hasKey()) throw new IllegalArgumentException("请先填写 DeepSeek API 密钥");
@@ -213,7 +217,7 @@ public final class MainActivity extends Activity {
         switch (action) {
             case "settings":
                 return new JSONObject().put("apiKey", vault.hasKey()).put("legacy", hasLegacyAddress())
-                        .put("version", packageInfo().versionName);
+                        .put("version", packageInfo().versionName).put("categories", new JSONArray(ledger.expenseCategories()));
             case "saveKey":
                 vault.save(args.getString("value"));
                 return true;
@@ -221,7 +225,28 @@ public final class MainActivity extends Activity {
                 vault.clear();
                 return true;
             case "list":
-                return ledger.list(args.getString("month"), args.optInt("page", 0));
+                return ledger.list(args.getString("month"), args.optInt("page", 0), args.optString("category"));
+            case "statistics":
+                return ledger.monthStats(args.getString("month"));
+            case "addCategory":
+                ledger.addExpenseCategory(args.getString("name"));
+                return new JSONArray(ledger.expenseCategories());
+            case "photoQueue":
+                return pickedPhotos(false);
+            case "removePhoto":
+                int index = args.getInt("index");
+                synchronized (photoQueue) {
+                    if (index >= 0 && index < photoQueue.size()) photoQueue.remove(index);
+                }
+                return pickedPhotos(false);
+            case "recognizePhotos":
+                List<Uri> images;
+                synchronized (photoQueue) {
+                    images = new ArrayList<>(photoQueue);
+                }
+                if (images.isEmpty()) throw new IllegalArgumentException("请先选择图片");
+                stopPhotoQueue = false;
+                return recognize(images);
             case "usage":
                 return ledger.usage(args.getString("month"));
             case "balance":
@@ -236,7 +261,7 @@ public final class MainActivity extends Activity {
                 return true;
             case "record":
                 if (!foreground) throw new IllegalStateException("请在应用前台开始录音");
-                recorder.start();
+                recorder.start(level -> notify("audioLevel", level));
                 recording = true;
                 if (!foreground) {
                     recording = false;
@@ -289,29 +314,49 @@ public final class MainActivity extends Activity {
     private JSONObject chat(JSONObject args, String key, String text) throws Exception {
         JSONArray history = args.optJSONArray("history");
         JSONArray drafts = args.optJSONArray("drafts");
-        return ai().chat(key, text, history == null ? new JSONArray() : history, drafts == null ? new JSONArray() : drafts);
+        return ai().chat(key, text, history == null ? new JSONArray() : history, drafts == null ? new JSONArray() : drafts,
+                ledger.expenseCategories());
     }
 
     private boolean hasLegacyAddress() {
         return !getSharedPreferences("cashbook_connection", MODE_PRIVATE).getString("server_address", "").isEmpty();
     }
 
-    private void chooseFile(int id, String action) {
+    private void chooseFile(int id, String action, boolean fromFiles) {
         if (pickerAction != null) throw new IllegalStateException("请完成当前文件选择");
         Intent file;
         if ("export".equals(action)) {
             file = new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json")
                     .putExtra(Intent.EXTRA_TITLE, "Cashbook-" + LocalDate.now() + ".json");
-        } else if ("photos".equals(action)) {
+        } else if ("pickPhotos".equals(action)) {
             if (!vault.hasKey()) throw new IllegalArgumentException("请先填写 DeepSeek API 密钥");
-            stopPhotoQueue = false;
+            int remaining;
+            synchronized (photoQueue) {
+                remaining = MAX_PHOTOS - photoQueue.size();
+            }
+            if (remaining == 0) throw new IllegalArgumentException("每批最多选择 30 张图片");
+            if (!fromFiles && Build.VERSION.SDK_INT >= 33) {
+                try {
+                    Intent picker = new Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*");
+                    int max = Math.min(remaining, MediaStore.getPickImagesMaxLimit());
+                    if (max > 1) picker.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, max);
+                    launchPicker(picker, id, action);
+                    return;
+                } catch (ActivityNotFoundException | SecurityException ignored) {
+                    // Fall back to the system document picker.
+                }
+            }
             file = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*")
                     .putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/png", "image/jpeg", "image/webp", "image/gif"})
-                    .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                    .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, remaining > 1);
         } else {
             file = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*");
         }
         file.addCategory(Intent.CATEGORY_OPENABLE);
+        launchPicker(file, id, action);
+    }
+
+    private void launchPicker(Intent file, int id, String action) {
         startActivityForResult(file, PICK);
         pickerId = id;
         pickerAction = action;
@@ -336,7 +381,20 @@ public final class MainActivity extends Activity {
         }
         execute(id, () -> {
             Uri file = files.get(0);
-            if ("photos".equals(action)) return recognize(files);
+            if ("pickPhotos".equals(action)) {
+                boolean full = false;
+                synchronized (photoQueue) {
+                    for (Uri uri : files) {
+                        if (photoQueue.contains(uri)) continue;
+                        if (photoQueue.size() == MAX_PHOTOS) {
+                            full = true;
+                            break;
+                        }
+                        photoQueue.add(uri);
+                    }
+                }
+                return pickedPhotos(full);
+            }
             if ("export".equals(action)) {
                 byte[] dataBytes = ledger.backup();
                 try (OutputStream out = getContentResolver().openOutputStream(file, "wt")) {
@@ -353,11 +411,10 @@ public final class MainActivity extends Activity {
 
     private static List<Uri> selectedFiles(Intent intent) {
         ArrayList<Uri> files = new ArrayList<>();
+        Uri single = intent.getData();
+        if (single != null && "content".equals(single.getScheme())) files.add(single);
         ClipData clip = intent.getClipData();
-        if (clip == null) {
-            Uri uri = intent.getData();
-            if (uri != null && "content".equals(uri.getScheme())) files.add(uri);
-        } else {
+        if (clip != null) {
             for (int i = 0; i < clip.getItemCount(); i++) {
                 Uri uri = clip.getItemAt(i).getUri();
                 if (uri != null && "content".equals(uri.getScheme()) && !files.contains(uri)) files.add(uri);
@@ -366,9 +423,17 @@ public final class MainActivity extends Activity {
         return files;
     }
 
+    private JSONObject pickedPhotos(boolean full) throws Exception {
+        JSONArray items = new JSONArray();
+        synchronized (photoQueue) {
+            for (int i = 0; i < photoQueue.size(); i++) items.put(displayName(photoQueue.get(i), i));
+        }
+        return new JSONObject().put("items", items).put("full", full);
+    }
+
     private JSONObject recognize(List<Uri> images) throws Exception {
-        if (images.size() > 30) throw new IllegalArgumentException("每批最多选择 30 张，请重新选择");
         String key = vault.read();
+        List<String> categories = ledger.expenseCategories();
         JSONArray rows = new JSONArray();
         JSONArray failed = new JSONArray();
         for (int i = 0; i < images.size() && !stopPhotoQueue && !destroyed; i++) {
@@ -376,17 +441,21 @@ public final class MainActivity extends Activity {
             String name = displayName(uri, i);
             notify("photoProgress", (i + 1) + " / " + images.size() + " · " + name);
             try (InputStream in = getContentResolver().openInputStream(uri)) {
-                JSONArray entries = ai().recognize(key, DeepSeekLocal.read(in, IMAGE_LIMIT));
+                JSONArray entries = ai().recognize(key, DeepSeekLocal.read(in, IMAGE_LIMIT), categories);
                 if (entries.length() == 0) failed.put(name + " · 未找到可记账交易");
                 for (int n = 0; n < entries.length(); n++) {
                     rows.put(entries.getJSONObject(n).put("imageName", name));
+                }
+                synchronized (photoQueue) {
+                    photoQueue.remove(uri);
                 }
             } catch (Exception error) {
                 failed.put(name + " · " + ("文件或接口响应超过大小限制".equals(error.getMessage())
                         ? "图片超过 10 MB" : userMessage(error)));
             }
         }
-        return new JSONObject().put("rows", rows).put("failures", failed).put("stopped", stopPhotoQueue);
+        return new JSONObject().put("rows", rows).put("failures", failed).put("stopped", stopPhotoQueue)
+                .put("remaining", pickedPhotos(false));
     }
 
     private String displayName(Uri uri, int index) {
@@ -406,7 +475,7 @@ public final class MainActivity extends Activity {
         int id = microphoneId;
         microphoneId = 0;
         if (results.length == 1 && results[0] == PackageManager.PERMISSION_GRANTED) {
-            execute(id, () -> action("record", new JSONObject()));
+            reply(id, false);
         } else {
             error(id, new IllegalArgumentException("请允许麦克风访问，或使用文字输入"));
         }

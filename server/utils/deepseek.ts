@@ -52,12 +52,13 @@ function recordFields(value: unknown): Omit<SmartDraft, "sourceKey"> {
   const record = value && typeof value === "object" ? value as Record<string, unknown> : {};
   const day = shortText(record.day, 12);
   const currency = shortText(record.currency, 4).toUpperCase();
+  const settled = readOriginalMoney(record.cnyPaidAmount);
   return {
     day: isCalendarDate(day) ? day : "",
     flowType: SMART_FLOW_TYPES.find(type => type === record.flowType) || "",
     name: shortText(record.name, 100),
-    originalMoney: readOriginalMoney(record.originalMoney) ?? "",
-    currency: isCurrencyCode(currency) ? currency : "",
+    originalMoney: settled ?? readOriginalMoney(record.originalMoney) ?? "",
+    currency: settled !== null ? "CNY" : isCurrencyCode(currency) ? currency : "",
     description: shortText(record.description, 300),
     industryType: shortText(record.industryType, 60),
     payType: shortText(record.payType, 60),

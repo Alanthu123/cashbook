@@ -7,6 +7,7 @@ import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
+import java.util.function.DoubleConsumer;
 
 final class VoiceRecorder {
     private static final int SAMPLE_RATE = 16000;
@@ -16,7 +17,7 @@ final class VoiceRecorder {
     private ByteArrayOutputStream samples;
     private volatile boolean recording;
 
-    synchronized void start() {
+    synchronized void start(DoubleConsumer levels) {
         if (microphone != null) throw new IllegalStateException("正在录音");
         int required = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
         if (required < 1) throw new IllegalStateException("手机暂时无法录音，可以用文字输入");
@@ -34,21 +35,35 @@ final class VoiceRecorder {
         microphone = input;
         recording = true;
         ByteArrayOutputStream destination = samples;
-        reader = new Thread(() -> read(input, destination), "cashbook-audio");
+        reader = new Thread(() -> read(input, destination, levels), "cashbook-audio");
         reader.start();
     }
 
-    private void read(AudioRecord input, ByteArrayOutputStream destination) {
+    private void read(AudioRecord input, ByteArrayOutputStream destination, DoubleConsumer levels) {
         byte[] buffer = new byte[4096];
         try {
             while (recording && destination.size() < LIMIT) {
                 int count = input.read(buffer, 0, Math.min(buffer.length, LIMIT - destination.size()));
                 if (count <= 0) break;
                 destination.write(buffer, 0, count);
+                if (recording) levels.accept(level(buffer, count));
             }
         } catch (RuntimeException ignored) {
             // A disconnected microphone ends the recording.
         }
+    }
+
+    static double level(byte[] pcm, int count) {
+        long sum = 0;
+        int samples = count / 2;
+        if (samples == 0) return 0;
+        for (int i = 0; i + 1 < count; i += 2) {
+            int sample = (short) ((pcm[i] & 255) | (pcm[i + 1] << 8));
+            sum += (long) sample * sample;
+        }
+        double rms = Math.sqrt((double) sum / samples) / 32768;
+        double db = 20 * Math.log10(Math.max(0.00001, rms));
+        return Math.min(1, Math.max(0, (db + 48) / 38));
     }
 
     synchronized byte[] finish() throws InterruptedException {

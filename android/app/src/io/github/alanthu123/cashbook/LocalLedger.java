@@ -12,14 +12,17 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 final class LocalLedger extends SQLiteOpenHelper {
-    private static final int DATABASE_VERSION = 2;
+    private static final int DATABASE_VERSION = 3;
     private static final int PAGE_SIZE = 100;
 
     interface ExchangeRates {
@@ -39,15 +42,40 @@ final class LocalLedger extends SQLiteOpenHelper {
         db.execSQL("CREATE INDEX flows_by_day ON flows(day DESC)");
         db.execSQL("CREATE TABLE rates (currency TEXT NOT NULL, day TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY(currency, day))");
         createUsage(db);
+        createCategories(db);
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        if (oldVersion == 1 && newVersion == 2) {
-            createUsage(db);
-            return;
+        if (oldVersion < 2 && newVersion >= 2) createUsage(db);
+        if (oldVersion < 3 && newVersion >= 3) createCategories(db);
+    }
+
+    private static void createCategories(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE expense_categories (name TEXT PRIMARY KEY)");
+    }
+
+    List<String> expenseCategories() {
+        LinkedHashSet<String> names = new LinkedHashSet<>(ExpenseCategories.DEFAULTS);
+        SQLiteDatabase db = getReadableDatabase();
+        try (Cursor rows = db.rawQuery(
+                "SELECT name FROM expense_categories UNION SELECT category FROM flows WHERE kind = '支出' AND category <> '' ORDER BY 1",
+                null)) {
+            while (rows.moveToNext()) names.add(rows.getString(0));
         }
-        throw new IllegalStateException("账本数据库需要对应版本的迁移文件");
+        names.remove(ExpenseCategories.UNCLASSIFIED);
+        return new ArrayList<>(names);
+    }
+
+    void addExpenseCategory(String value) {
+        String name = value.trim();
+        if (name.isEmpty() || name.length() > 30 || name.equals(ExpenseCategories.UNCLASSIFIED)) {
+            throw new IllegalArgumentException("请输入 1 到 30 个字的分类名称");
+        }
+        if (expenseCategories().contains(name)) throw new IllegalArgumentException("已有这个分类");
+        ContentValues row = new ContentValues();
+        row.put("name", name);
+        getWritableDatabase().insertOrThrow("expense_categories", null, row);
     }
 
     private static void createUsage(SQLiteDatabase db) {
@@ -118,10 +146,15 @@ final class LocalLedger extends SQLiteOpenHelper {
         }
     }
 
-    JSONObject list(String month, int page) throws Exception {
+    JSONObject list(String month, int page, String category) throws Exception {
         YearMonth selected = YearMonth.parse(month);
         String[] bounds = {selected.atDay(1).toString(), selected.plusMonths(1).atDay(1).toString()};
         String range = "day >= ? AND day < ?";
+        if (!category.isEmpty()) {
+            bounds = new String[]{bounds[0], bounds[1], category};
+            range += " AND kind = '支出' AND ";
+            range += category.equals(ExpenseCategories.UNCLASSIFIED) ? "(category = '' OR category = ?)" : "category = ?";
+        }
         SQLiteDatabase db = getReadableDatabase();
         long out = 0;
         long in = 0;
@@ -137,6 +170,30 @@ final class LocalLedger extends SQLiteOpenHelper {
         JSONArray rows = queryRows(range, bounds, PAGE_SIZE + " OFFSET " + offset);
         return new JSONObject().put("rows", rows).put("count", count)
                 .put("more", count > offset + rows.length()).put("outCents", out).put("inCents", in);
+    }
+
+    JSONObject monthStats(String month) throws Exception {
+        YearMonth selected = YearMonth.parse(month);
+        String[] bounds = {selected.atDay(1).toString(), selected.plusMonths(1).atDay(1).toString()};
+        SQLiteDatabase db = getReadableDatabase();
+        JSONArray daily = new JSONArray();
+        try (Cursor rows = db.rawQuery("SELECT day, kind, SUM(cny_cents) FROM flows " +
+                "WHERE day >= ? AND day < ? AND kind IN ('支出','收入') GROUP BY day, kind ORDER BY day", bounds)) {
+            while (rows.moveToNext()) {
+                daily.put(new JSONObject().put("day", rows.getString(0)).put("kind", rows.getString(1))
+                        .put("cents", rows.getLong(2)));
+            }
+        }
+        JSONArray categories = new JSONArray();
+        try (Cursor rows = db.rawQuery("SELECT CASE WHEN category = '' THEN '未分类' ELSE category END AS group_name, " +
+                "SUM(cny_cents), COUNT(*) FROM flows WHERE day >= ? AND day < ? AND kind = '支出' " +
+                "GROUP BY group_name ORDER BY SUM(cny_cents) DESC, group_name", bounds)) {
+            while (rows.moveToNext()) {
+                categories.put(new JSONObject().put("name", rows.getString(0))
+                        .put("cents", rows.getLong(1)).put("count", rows.getLong(2)));
+            }
+        }
+        return new JSONObject().put("days", selected.lengthOfMonth()).put("daily", daily).put("categories", categories);
     }
 
     private JSONArray queryRows(String selection, String[] args, String limit) throws Exception {
@@ -168,6 +225,9 @@ final class LocalLedger extends SQLiteOpenHelper {
             try {
                 JSONObject draft = drafts.getJSONObject(i);
                 JSONObject entry = validate(draft);
+                if ("支出".equals(entry.getString("flowType")) && entry.getString("industryType").isEmpty()) {
+                    entry.put("industryType", ExpenseCategories.OTHER);
+                }
                 String currency = entry.getString("currency");
                 String day = entry.getString("day");
                 String manual = text(draft, "manualRate", 40);

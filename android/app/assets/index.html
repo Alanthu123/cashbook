@@ -15,7 +15,7 @@
       <div class="actions"><button id="storage" class="quiet">存储</button><button id="settings" class="quiet">设置</button></div>
     </header>
     <section class="summary" aria-label="月度账本">
-      <div class="summary-header"><span>本月支出</span><input id="month" type="month" aria-label="账单月份"></div>
+      <div class="summary-header"><span id="summary-label">本月支出</span><input id="month" type="month" aria-label="账单月份"></div>
       <strong id="out" class="total">¥0.00</strong>
       <div class="summary-footer"><span>收入 <b id="in">¥0.00</b></span><span id="count">0 笔</span></div>
     </section>
@@ -25,9 +25,9 @@
       <button id="photos">图片导入</button>
     </section>
     <p id="home-message" class="message" role="status"></p>
-    <div id="photo-task" class="progress" hidden><span id="photo-progress" role="status">准备识别…</span><button id="stop-photos" class="quiet">停止</button></div>
     <section aria-label="流水">
-      <h2>流水</h2>
+      <div class="ledger-header"><h2>流水</h2><button id="stats">分类统计</button></div>
+      <label class="filter-label">支出分类<select id="category-filter"><option value="">全部流水</option></select></label>
       <p id="empty" class="empty">这个月还没有流水。点「手动记账」开始。</p>
       <ul id="entries" class="entries"></ul>
       <button id="more" class="quiet more" hidden>加载更多</button>
@@ -50,6 +50,44 @@
       <button id="legacy" class="quiet" hidden>打开已有服务器账本</button>
       <p id="version" class="caption"></p>
       <p class="message" role="status"></p>
+    </div>
+  </dialog>
+
+  <dialog id="photo-dialog" aria-labelledby="photo-title">
+    <header class="sheet-header"><h2 id="photo-title">图片导入</h2><button data-close class="quiet">关闭</button></header>
+    <div class="sheet-body stack">
+      <div class="actions"><button id="pick-gallery">从相册选择</button><button id="pick-files">从文件选择</button></div>
+      <p class="caption" id="photo-count">已选 0 / 30 张</p>
+      <ul id="photo-items" class="photo-items"></ul>
+      <div id="photo-task" class="progress" hidden><span id="photo-progress" role="status">准备识别…</span><button id="stop-photos" class="quiet">停止</button></div>
+      <p class="message" role="status"></p>
+    </div>
+    <footer class="sheet-footer"><button id="recognize-photos" class="primary" disabled>开始识别</button></footer>
+  </dialog>
+
+  <dialog id="stats-dialog" aria-labelledby="stats-title">
+    <header class="sheet-header"><h2 id="stats-title">分类统计</h2><button data-close class="quiet">关闭</button></header>
+    <div class="sheet-body stack">
+      <label>统计月份<input id="stats-month" type="month"></label>
+      <div class="ledger-header">
+        <h3>每日收支</h3>
+        <div class="actions plot-switch">
+          <button id="line-chart" aria-pressed="true">折线图</button>
+          <button id="bar-chart" aria-pressed="false">柱状图</button>
+        </div>
+      </div>
+      <canvas id="trend-chart" role="img" aria-label="每日收入和支出折线图"></canvas>
+      <p class="chart-legend"><span class="expense-legend">支出</span><span class="income-legend">收入</span></p>
+      <details id="daily-details" hidden><summary>查看每日收支明细</summary><ul id="daily-rows" class="cost-list"></ul></details>
+      <h3>支出分类</h3>
+      <p id="stats-empty" class="caption" hidden>这个月暂无支出。</p>
+      <ul id="category-chart" class="category-chart"></ul>
+      <form id="category-form" class="stack">
+        <label>新增支出分类<input id="category-name" maxlength="30" placeholder="例如宠物"></label>
+        <button type="submit">添加分类</button>
+      </form>
+      <p class="message" role="status"></p>
+      <details id="category-details"><summary>查看全部分类</summary><p id="category-names" class="caption"></p></details>
     </div>
   </dialog>
 
@@ -76,8 +114,10 @@
           <input id="chat-text" type="text" maxlength="2000" aria-label="文字记账" placeholder="也可输入「今天在食堂花了十八元」">
           <button type="submit">发送</button>
         </form>
-        <div class="actions voice-controls"><button id="record" class="primary">开始说话</button><button id="cancel-record" class="quiet" hidden>取消录音</button>
+        <div class="voice-meter" id="voice-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="actions voice-controls"><button id="record" class="primary" aria-pressed="false">按住说话</button><button id="cancel-record" class="quiet" hidden>取消录音</button>
           <label class="check"><input id="read-aloud" type="checkbox"> 朗读回复</label></div>
+        <p id="record-help" class="caption">松开发送。也可以轻点开始，再点一次发送。</p>
         <audio id="voice-audio" controls hidden></audio>
       </section>
       <p id="photo-errors" class="caption" hidden></p>
@@ -91,6 +131,15 @@
     </footer>
   </dialog>
 
+  <dialog id="delete-dialog" aria-labelledby="delete-title">
+    <header class="sheet-header"><h2 id="delete-title">删除流水</h2><button data-close class="quiet">取消</button></header>
+    <div class="sheet-body stack">
+      <p id="delete-text"></p>
+      <p class="message" role="status"></p>
+    </div>
+    <footer class="sheet-footer"><button id="confirm-delete" class="danger">确认删除</button></footer>
+  </dialog>
+
   <template id="draft-template">
     <fieldset class="draft">
       <legend>流水</legend>
@@ -101,16 +150,17 @@
         <label>交易日期<input data-field="day" type="date"></label>
         <label>原金额<input data-field="originalMoney" inputmode="decimal" placeholder="0.00"></label>
         <label>币种<input data-field="currency" list="currencies" maxlength="3" placeholder="CNY" autocapitalize="characters"></label>
+        <label class="wide">分类<select data-field="industryType"></select></label>
         <label class="wide">备注<input data-field="description" placeholder="例如中午吃饭" maxlength="300"></label>
       </div>
       <details>
-        <summary>分类、支付方式与手填汇率</summary>
+        <summary>支付方式与手填汇率</summary>
         <div class="grid details-grid">
-          <label>分类<input data-field="industryType" maxlength="60" placeholder="例如餐饮"></label>
-          <label>支付方式<input data-field="payType" maxlength="60"></label>
+          <label class="wide">支付方式<input data-field="payType" maxlength="60"></label>
           <label class="wide">每单位外币折合人民币<input data-field="manualRate" inputmode="decimal" placeholder="可留空，按交易日查询"></label>
         </div>
       </details>
+      <p data-settlement class="caption" hidden>按账单实付人民币入账</p>
       <p class="quote" hidden></p>
     </fieldset>
   </template>

@@ -28,13 +28,25 @@ button:disabled { opacity: .5 }
 .caption { font-size: 13px; color: #4f6e64; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere }
 .empty { margin-top: 10px; padding: 22px 12px; text-align: center; border: 1px dashed #bcd4c7; border-radius: 12px; color: #466157; font-size: 14px }
 .entries { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px }
-.entries button { display: flex; justify-content: space-between; align-items: center; width: 100%; gap: 12px; text-align: left; font-weight: 400; padding: 10px 12px }
+.ledger-header { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+.filter-label { margin-top: 8px; grid-template-columns: auto minmax(0, 1fr); align-items: center }
+.entries .entry { position: relative; overflow: hidden; border: 1px solid #c8ddd2; border-radius: 11px }
+.entry-front { position: relative; display: flex; align-items: stretch; background: #fff; touch-action: pan-y; z-index: 1; transition: transform .16s ease }
+.entry.is-open .entry-front { transform: translateX(-132px) }
+.entry-front .entry-body { display: flex; justify-content: space-between; align-items: center; width: 100%; min-width: 0; gap: 8px; text-align: left; font-weight: 400; padding: 9px 10px; border: 0 }
+.entry-front .entry-menu { border: 0; min-width: 38px; padding: 4px; font-size: 21px }
+.entry-actions { position: absolute; inset: 0 0 0 auto; display: flex; width: 132px; visibility: hidden }
+.entry.is-open .entry-actions { visibility: visible }
+.entry-actions button { flex: 1; color: #fff; background: #176247; border: 0; border-radius: 0; padding: 0 }
+.entry-actions .danger { background: #a83638 }
 .entry-title { display: block; font-weight: 650; color: #17352b; overflow-wrap: anywhere }
 .entry-money { font-weight: 700; flex-shrink: 0; font-variant-numeric: tabular-nums }
 .entry-money.expense { color: #9e3339 }
 .more { width: 100% }
 .progress { margin-bottom: 14px; padding: 4px 6px 4px 10px; font-size: 14px; background: #e4f1e9; border-radius: 9px; justify-content: space-between }
 #photo-progress { overflow-wrap: anywhere }
+.photo-items { display: grid; gap: 4px; list-style: none; margin: 0; padding: 0; max-height: 245px; overflow: auto }
+.photo-items li { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid #d8e7df; overflow-wrap: anywhere; font-size: 14px }
 dialog { border: 1px solid #d1e3d9; border-radius: 17px; width: calc(100% - 16px); max-width: 660px; max-height: calc(100% - 16px); padding: 0; background: #f8fbf9; color: #17352b; overflow: hidden }
 dialog[open] { display: flex; flex-direction: column }
 dialog::backdrop { background: #16332680 }
@@ -60,6 +72,10 @@ input:not([type=checkbox]), select { min-width: 0; min-height: 40px; width: 100%
 .chat-input { display: flex; gap: 6px }
 .chat-input button { flex-shrink: 0 }
 .voice-controls { flex-wrap: wrap }
+#record { touch-action: none; user-select: none; -webkit-touch-callout: none; min-width: 114px }
+.voice-meter { display: flex; align-items: center; justify-content: center; gap: 5px; height: 48px; border-radius: 12px; background: #e8f2ec }
+.voice-meter i { width: 4px; height: 5px; border-radius: 3px; background: #6b9c88; transition: height .1s linear }
+.voice-meter.listening i { background: #176247 }
 .check { display: inline-flex; gap: 5px; align-items: center; font-size: 13px }
 #chat { display: grid; gap: 5px; max-height: 138px; overflow: auto }
 #chat p { justify-self: start; max-width: 85%; border-radius: 9px; padding: 6px 9px; font-size: 14px; overflow-wrap: anywhere; background: #e4f1e9 }
@@ -74,4 +90,15 @@ audio { width: 100%; height: 38px }
 .draft-select { padding-bottom: 7px }
 .quote { margin-top: 8px; font-size: 13px; color: #17513d; overflow-wrap: anywhere }
 .quote.error { color: #a02f35 }
+.plot-switch button { min-height: 36px; padding: 5px 8px; font-size: 13px }
+.plot-switch button[aria-pressed=true] { background: #176247; color: #fff; border-color: #176247 }
+#trend-chart { display: block; width: 100%; height: 196px }
+.chart-legend { display: flex; align-items: center; justify-content: center; gap: 16px; font-size: 13px }
+.chart-legend span::before { display: inline-block; content: ""; width: 8px; height: 8px; margin-right: 5px; border-radius: 2px }
+.expense-legend::before { background: #b4533c }
+.income-legend::before { background: #176247 }
+.category-chart { display: grid; gap: 6px; list-style: none; margin: 0; padding: 0 }
+.category-chart button { display: grid; gap: 4px; width: 100%; text-align: left }
+.category-chart button > span { display: flex; justify-content: space-between; align-items: baseline; gap: 6px }
+.category-chart progress { width: 100%; height: 6px; accent-color: #176247 }
 [hidden] { display: none !important }

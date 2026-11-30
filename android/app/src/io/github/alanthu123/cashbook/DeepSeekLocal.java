@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.LocalDate;
 import java.time.Instant;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -35,14 +36,14 @@ final class DeepSeekLocal {
         }
     }
 
-    JSONArray recognize(String key, byte[] image) throws Exception {
+    JSONArray recognize(String key, byte[] image, List<String> categories) throws Exception {
         String mime = imageMime(image);
         String data = "data:" + mime + ";base64," + Base64.encodeToString(image, Base64.NO_WRAP);
         JSONArray content = new JSONArray()
                 .put(new JSONObject().put("type", "text").put("text", "请提取图片中的流水并返回 JSON。"))
                 .put(new JSONObject().put("type", "image_url")
                         .put("image_url", new JSONObject().put("url", data).put("detail", "high")));
-        JSONObject result = complete(key, "图片识别", prompts.getString("image"), content, new JSONArray(), 30);
+        JSONObject result = complete(key, "图片识别", prompts.getString("image"), content, new JSONArray(), 30, categories);
         byte[] digest = MessageDigest.getInstance("SHA-256").digest(image);
         StringBuilder source = new StringBuilder("image:");
         for (byte value : digest) source.append(String.format(Locale.ROOT, "%02x", value & 255));
@@ -51,7 +52,7 @@ final class DeepSeekLocal {
         return rows;
     }
 
-    JSONObject chat(String key, String transcript, JSONArray history, JSONArray drafts) throws Exception {
+    JSONObject chat(String key, String transcript, JSONArray history, JSONArray drafts, List<String> categories) throws Exception {
         JSONArray safeHistory = new JSONArray();
         for (int i = Math.max(0, history.length() - 12); i < history.length(); i++) {
             JSONObject turn = history.optJSONObject(i);
@@ -67,7 +68,7 @@ final class DeepSeekLocal {
         }
         String content = new JSONObject().put("message", transcript).put("currentDrafts", safeDrafts).toString();
         JSONObject result = complete(key, "记账整理", prompts.getString("chat") + "\n用户当地今天：" + LocalDate.now(),
-                content, safeHistory, 20);
+                content, safeHistory, 20, categories);
         result.put("transcript", transcript);
         if (LocalLedger.text(result, "reply", 300).isEmpty()) result.put("reply", "请核对草稿。");
         return result;
@@ -137,8 +138,10 @@ final class DeepSeekLocal {
         throw new IllegalArgumentException("DeepSeek 未取到这天的有效汇率，请核对币种或手填汇率");
     }
 
-    private JSONObject complete(String key, String kind, String system, Object user, JSONArray history, int maxRows) throws Exception {
-        JSONArray messages = new JSONArray().put(new JSONObject().put("role", "system").put("content", system));
+    private JSONObject complete(String key, String kind, String system, Object user, JSONArray history, int maxRows,
+                                List<String> categories) throws Exception {
+        JSONArray messages = new JSONArray().put(new JSONObject().put("role", "system")
+                .put("content", system + ExpenseCategories.prompt(categories)));
         for (int i = 0; i < history.length(); i++) messages.put(history.get(i));
         messages.put(new JSONObject().put("role", "user").put("content", user));
         JSONObject request = new JSONObject().put("model", "deepseek-flash").put("messages", messages)
@@ -156,7 +159,7 @@ final class DeepSeekLocal {
             JSONArray records = new JSONArray();
             for (int index = 0; index < predictions.length(); index++) {
                 JSONObject row = predictions.optJSONObject(index);
-                if (row != null) records.put(draftFields(row));
+                if (row != null) records.put(recognizedDraft(row, categories));
             }
             return new JSONObject().put("records", records).put("reply", LocalLedger.text(parsed, "reply", 350));
         } catch (Exception invalid) {
@@ -174,6 +177,25 @@ final class DeepSeekLocal {
                 .put("description", LocalLedger.text(row, "description", 300))
                 .put("industryType", LocalLedger.text(row, "industryType", 60))
                 .put("payType", LocalLedger.text(row, "payType", 60));
+    }
+
+    static JSONObject recognizedDraft(JSONObject row, List<String> categories) throws Exception {
+        JSONObject draft = draftFields(row);
+        if ("支出".equals(draft.getString("flowType"))) {
+            draft.put("industryType", ExpenseCategories.fromModel(draft.getString("industryType"), categories));
+        }
+        String settled = LocalLedger.text(row, "cnyPaidAmount", 40);
+        if (settled.isEmpty()) return draft;
+        BigDecimal paid;
+        try {
+            paid = LocalLedger.decimal(settled, 6).stripTrailingZeros();
+        } catch (IllegalArgumentException malformed) {
+            return draft;
+        }
+        if (paid.scale() <= 2 && paid.compareTo(new BigDecimal("1000000000")) <= 0) {
+            draft.put("currency", "CNY").put("originalMoney", paid.toPlainString()).put("settledCny", true);
+        }
+        return draft;
     }
 
     private JSONObject json(String key, String endpoint, JSONObject body) throws Exception {
