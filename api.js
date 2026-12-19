@@ -81,7 +81,7 @@ const CashbookAPI = (() => {
   }
 
   function create(send, log, categories, prompts) {
-    async function complete(kind, instructions, user, history, limit) {
+    async function complete(kind, instructions, user, history, limit, checkReceipt, beforeSend) {
       const choices = await categories();
       const content = instructions + "\n所有支出都填 industryType，从这些分类中选择一个：" +
         JSON.stringify(choices) + "。按消费用途分类，用途不明确时选其他。" +
@@ -90,6 +90,7 @@ const CashbookAPI = (() => {
         "支付方式缺失可忽略。不得推测缺失金额。";
       const messages = [{ role: "system", content }, ...history, { role: "user", content: user }];
       const now = Date.now();
+      beforeSend?.();
       const answer = await send("/chat/completions", { model: "deepseek-flash", messages,
         thinking: { type: "disabled" }, response_format: { type: "json_object" }, max_tokens: 8192 });
       await log(flash(now, kind, answer?.usage));
@@ -98,8 +99,9 @@ const CashbookAPI = (() => {
         if (choice?.finish_reason !== "stop") throw new Error();
         const result = JSON.parse(choice.message.content);
         if (!Array.isArray(result.records) || result.records.length > limit) throw new Error();
-        return { reply: clean(result.reply, 350) || "请核对草稿。",
-          records: result.records.map(row => predicted(row, choices)) };
+        const records = result.records.map(row => predicted(row, choices));
+        if (checkReceipt) return checkReceipt(result, records);
+        return { reply: clean(result.reply, 350) || "请核对草稿。", records };
       } catch { throw new Error("DeepSeek 未返回完整的账单数据，请重试"); }
     }
 
@@ -113,9 +115,13 @@ const CashbookAPI = (() => {
       return { transcript, ...result };
     }
 
-    async function recognize(url, hash) {
+    async function recognize(url, hash, shortcut) {
       const user = [{ type: "text", text: "请提取图片中的流水并返回 JSON。" },
         { type: "image_url", image_url: { url, detail: "high" } }];
+      if (shortcut) {
+        return complete("截图记账", prompts.image + CashbookReceipts.instructions, user, [], 30,
+          (raw, rows) => CashbookReceipts.extract(raw, rows, hash), shortcut.beforeSend);
+      }
       const { records } = await complete("图片识别", prompts.image, user, [], 30);
       return records.map((r, index) => ({ ...r, sourceImportKey: "image:" + hash + ":" + index }));
     }

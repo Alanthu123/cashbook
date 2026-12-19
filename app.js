@@ -369,7 +369,8 @@ function buttons() {
   const foreign = rows.some(({ draft }) => draft.currency && draft.currency !== "CNY");
   $("preview").hidden = !foreign;
   $("preview").disabled = working || recording || Boolean(fxRequest);
-  $("preview").textContent = fxRequest ? "查询汇率中…" : attemptedKey ? "重查汇率" : "查汇率";
+  const label = fxRequest ? "查询汇率中…" : attemptedKey ? "重查汇率" : "查汇率";
+  if ($("preview").textContent !== label) $("preview").textContent = label;
   $("save").disabled = working || recording || voiceStarting || rows.length === 0 ||
     (!guide.errors && !guide.reviews && foreign && quoteKey !== rateKey(rows));
   $("delete").disabled = working;
@@ -574,6 +575,7 @@ bind("key-form", async () => {
   $("key").value = "";
   await readSettings();
   say(settings.sessionKey ? "密钥仅在本次打开期间有效。" : "密钥已保存在手机。");
+  await window.CashbookShortcut?.keySaved();
 }, "submit");
 bind("clear-key", async () => {
   await request("clearKey");
