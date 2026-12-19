@@ -16,6 +16,7 @@
       <section class="quick-box">
         <div class="shot-heading"><h3 id="quick-state">尚未开启</h3><span class="shot-edition"></span></div>
         <p id="shot-consent"></p>
+        <p>明确的单笔人民币收支会自动入账。存疑、多笔或疑似重复时先让你核对。</p>
         <p>截图可能含姓名、余额和订单号。请避开密码、验证码和聊天页面。Cashbook 不保存原图。</p>
         <button id="quick-enable" class="primary" hidden>同意并开启</button>
         <button id="quick-key" hidden>去填写 DeepSeek 密钥</button>
@@ -27,8 +28,9 @@
         <div class="shot-chain">
           <b>截屏</b><span aria-hidden="true">↓</span><b id="shot-next"></b>
         </div>
+        <p>第一步搜索「截屏」或「截取屏幕快照」（Take Screenshot）。不用添加「存储到相簿」。</p>
         <p id="shot-input"></p>
-        <p>搜索「截屏」或「截取屏幕快照」（Take Screenshot）。不用添加「存储到相簿」。</p>
+        <details><summary id="shot-question"></summary><p id="shot-answer"></p></details>
       </section>
       <section class="shot-step">
         <h3>绑定 iPhone 操作按钮</h3>
@@ -40,7 +42,7 @@
       <section class="shot-step">
         <h3>在付款或收款详情页长按</h3>
         <p id="shot-use"></p>
-        <p>信息明确的单笔人民币收支自动入账。重复、多笔或有疑问的结果留在首页「待核对」。无法截屏时请手动记账。</p>
+        <p>首页「待核对」可查看未入账草稿。无法截屏时请手动记账。</p>
         <button id="shot-test">测试快捷指令 · 不上传</button>
       </section>
       <section class="shot-options">
@@ -63,6 +65,7 @@
         <p id="shot-check-help"></p>
         <p>不发送给 DeepSeek，不计费，也不写入账本。请保持本窗口打开。</p>
       </div>
+      <p id="shot-send-warning" hidden>粘贴或选图后会立即发给 DeepSeek 识别，明确的单笔人民币收支自动入账。请先确认图片内容。</p>
       <p class="message" role="status"></p>
       <div id="shot-web" class="stack">
         <button class="primary" id="shot-paste">粘贴截图</button>

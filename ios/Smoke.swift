@@ -20,7 +20,7 @@ enum Smoke {
     }
 
     static func invoke() async throws -> Bool {
-        var intent = BookScreenshotIntent()
+        let intent = BookScreenshotIntent()
         intent.screenshot = IntentFile(data: picture, filename: "sample.png", type: .png)
         _ = try await intent.perform()
         return true

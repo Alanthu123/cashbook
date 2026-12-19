@@ -163,7 +163,8 @@ window.CashbookQuick = (() => {
     const current = JSON.stringify(selected.map(item => item.draft));
     if (current !== retry) retry = "";
     const duplicate = pending.existing || selected.some(item => item.draft.duplicateOf) || retry;
-    $("save").textContent = duplicate ? "仍要新增" : pending.rows.length > 1 ? "保存所选" : "确认入账";
+    const label = duplicate ? "仍要新增" : pending.rows.length > 1 ? "保存所选" : "确认入账";
+    if ($("save").textContent !== label) $("save").textContent = label;
   }
 
   async function confirm(rows) {

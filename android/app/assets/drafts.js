@@ -62,7 +62,9 @@ const DraftGuide = (() => {
     form.errors = errors;
     form.needsReview = needsReview;
     form.confirm.hidden = !needsReview;
-    form.confirm.textContent = "已核对这 " + needsReview + " 项";
+    // WebKit can drop the click if blur/change replaces the tapped text node.
+    const caption = "已核对这 " + needsReview + " 项";
+    if (form.confirm.textContent !== caption) form.confirm.textContent = caption;
     node.classList.toggle("not-selected", !checked);
   }
 

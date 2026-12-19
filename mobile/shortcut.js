@@ -38,6 +38,10 @@ window.CashbookShortcut = (() => {
     $("shot-input").textContent = native ?
       "第二步搜索 Cashbook，选「用 Cashbook 记账」。把「截图」设为上一步的截屏结果。不要先打开 Cashbook。" :
       "第二步搜索「剪贴板」，把上一步的截屏结果拷贝到剪贴板。展开选项，建议开启「仅本机」并设置较短的过期时间。";
+    $("shot-question").textContent = native ? "没有找到记账操作？" : "为什么搜不到 Cashbook？";
+    $("shot-answer").textContent = native ?
+      "先安装并打开一次签名后的原生版，在 Cashbook 设置中确认版本至少为 1.3.1，再回到「快捷指令」搜索 Cashbook。" :
+      "主屏幕版无法注册系统记账操作。请搜索系统自带的剪贴板操作，再到原来的桌面图标粘贴。若系统列出「打开 App → Cashbook」，请确认它打开的是同一份账本。";
     $("shot-use").textContent = native ?
       "解锁后长按操作按钮，首次按系统提示授权。iPhone 会先截屏，再打开 Cashbook 识别。无需粘贴。" :
       "解锁后长按操作按钮，回到主屏幕打开原来的 Cashbook，点「粘贴截图记账」，按提示允许粘贴。不要用「打开 URL」，Safari 可能是另一份账本。用完请清除或替换剪贴板内容。";
@@ -128,6 +132,7 @@ window.CashbookShortcut = (() => {
     if ($("quick-dialog").open) $("quick-dialog").close();
     $("shot-title").textContent = test ? "测试快捷指令" : "粘贴截图记账";
     $("shot-check").hidden = !test;
+    $("shot-send-warning").hidden = test;
     $("shot-done").hidden = !test;
     $("shot-web").hidden = native;
     $("shot-choose").hidden = test;
@@ -245,7 +250,10 @@ window.CashbookShortcut = (() => {
     bind("shot-done", () => { $("shot-dialog").close(); return setup(); });
     bind("shot-paste", paste);
     bind("shot-target", event => {
-      const files = Array.from(event.clipboardData?.files || []);
+      if (!$("shot-dialog").open || native) return;
+      const data = event.clipboardData;
+      const files = data?.files?.length ? Array.from(data.files) :
+        Array.from(data?.items || []).filter(item => item.kind === "file").map(item => item.getAsFile()).filter(Boolean);
       if (files.length !== 1 || !files[0].type.startsWith("image/")) throw new Error(one);
       return receive(files[0], testing());
     }, "paste");
