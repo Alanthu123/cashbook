@@ -112,7 +112,6 @@ const Daily = (() => {
     const n = cents / 100;
     if (n >= 1e8) return +(n / 1e8).toFixed(1) + "亿";
     if (n >= 1e4) return +(n / 1e4).toFixed(1) + "万";
-    if (n >= 1000) return String(Math.floor(n));
     return String(+n.toFixed(2));
   }
 

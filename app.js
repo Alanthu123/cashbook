@@ -29,6 +29,7 @@ let chartMode = "line";
 let statsRequest = 0;
 
 function notice(event, detail) {
+  if (event === "quickRefresh") window.CashbookQuick?.refresh().catch(report);
   if (event === "photoProgress") $("photo-progress").textContent = detail;
   if (event === "audioLevel" && recording) renderAudioLevel(detail);
   if (event === "transcript") $("chat-text").value = detail;
@@ -100,6 +101,7 @@ function bind(id, handler, event = "click") {
 async function initialize() {
   $("month").value ||= localDate().slice(0, 7);
   await Promise.all([readSettings(), refreshLedger()]);
+  await window.CashbookQuick?.refresh(true);
 }
 
 async function readSettings() {
@@ -111,6 +113,7 @@ async function readSettings() {
   $("clear-key").hidden = !settings.apiKey;
   $("legacy").hidden = !settings.legacy;
   $("version").textContent = "版本 " + settings.version;
+  window.CashbookQuick?.displayPending();
   populateCategories();
 }
 
@@ -276,10 +279,12 @@ function haveKey() {
   return false;
 }
 
-function openReview(next, rows, failures = []) {
+function openReview(next, rows, failures = [], quickRecord) {
   mode = next;
   history = [];
-  $("review-title").textContent = { manual: "手动记账", voice: "语音记账", photos: "核对图片流水", edit: "编辑流水" }[mode];
+  window.CashbookQuick?.resetReview(quickRecord);
+  $("review-title").textContent = { manual: "手动记账", voice: "语音记账", photos: "核对图片流水",
+    quick: "核对截图流水", edit: "编辑流水" }[mode];
   $("voice-panel").hidden = mode !== "voice";
   $("delete").hidden = mode !== "edit";
   $("chat").replaceChildren();
@@ -289,13 +294,14 @@ function openReview(next, rows, failures = []) {
   photoErrors.hidden = !failures.length;
   setRecording(false);
   clearAudio();
-  renderDrafts(rows);
+  renderDrafts(rows, !!quickRecord?.existing);
   $("review-dialog").showModal();
+  $("review-dialog").querySelector(".sheet-body").scrollTop = 0;
   scheduleFx();
   say();
 }
 
-function renderDrafts(rows) {
+function renderDrafts(rows, quickExisting = false) {
   draftData = rows;
   quoteKey = "";
   attemptedKey = "";
@@ -307,7 +313,16 @@ function renderDrafts(rows) {
     fieldset.disabled = working;
     fragment.querySelector("legend").textContent = rows.length > 1 ? `第 ${index + 1} 笔` : "流水";
     fragment.querySelector(".draft-select").hidden = rows.length === 1 && !row.imageName;
-    fragment.querySelector("[data-image]").textContent = row.imageName || "";
+    const info = fragment.querySelector("[data-image]");
+    info.textContent = row.imageName || "";
+    if (mode === "quick" && rows.length > 1) {
+      fragment.querySelector("[data-field=selected]").checked = false;
+      const old = row.duplicateOf;
+      if (old) {
+        info.textContent = "疑似重复 · 已有「" + old.name + "」" + old.day + " " + yuan(old.money);
+        info.classList.add("error");
+      }
+    }
     const category = fragment.querySelector("[data-field=industryType]");
     const saved = row.industryType || (row.flowType === "支出" ? "其他" : "");
     category.add(new Option("请选择", ""));
@@ -320,6 +335,7 @@ function renderDrafts(rows) {
     category.value = saved;
     const settlement = fragment.querySelector("[data-settlement]");
     settlement.hidden = !row.settledCny;
+    DraftGuide.setup(fieldset, row, index, mode, quickExisting);
     fieldset.addEventListener("input", event => {
       if (["currency", "originalMoney"].includes(event.target.dataset.field)) {
         settlement.hidden = !row.settledCny || fieldset.querySelector("[data-field=currency]").value !== "CNY" ||
@@ -349,13 +365,15 @@ function selectedRows() {
 
 function buttons() {
   const rows = selectedRows();
+  const guide = DraftGuide.summary(rows);
   const foreign = rows.some(({ draft }) => draft.currency && draft.currency !== "CNY");
   $("preview").hidden = !foreign;
   $("preview").disabled = working || recording || Boolean(fxRequest);
   $("preview").textContent = fxRequest ? "查询汇率中…" : attemptedKey ? "重查汇率" : "查汇率";
   $("save").disabled = working || recording || voiceStarting || rows.length === 0 ||
-    (foreign && quoteKey !== rateKey(rows));
+    (!guide.errors && !guide.reviews && foreign && quoteKey !== rateKey(rows));
   $("delete").disabled = working;
+  window.CashbookQuick?.buttons(rows);
   $("record").disabled = working;
   $("chat-text").disabled = working || recording || voiceStarting;
   $("chat-form").querySelector("button").disabled = working || recording || voiceStarting;
@@ -372,7 +390,8 @@ function scheduleFx() {
   const rows = selectedRows();
   const key = rateKey(rows);
   if (key !== quoteKey) for (const row of rows) row.node.querySelector(".quote").hidden = true;
-  const available = rows.length <= 300 && rows.every(({ draft }) =>
+  const available = rows.length <= 300 && rows.every(({ node, draft }) =>
+    !node.querySelector('[data-state="missing"]:not([data-field="manualRate"])') &&
     draft.name && draft.flowType && /^\d{4}-\d{2}-\d{2}$/.test(draft.day) &&
     /^[A-Z]{3}$/.test(draft.currency) && /^\d+(\.\d+)?$/.test(draft.originalMoney));
   if ($("review-dialog").open && key !== quoteKey && key !== attemptedKey && !fxRequest && !working && !recording &&
@@ -500,7 +519,7 @@ function clearAudio() {
 function conversationArgs() {
   return {
     history: history.slice(-12),
-    drafts: selectedRows().map(({ draft }) => draft),
+    drafts: selectedRows().map(DraftGuide.forConversation),
   };
 }
 
@@ -724,6 +743,7 @@ async function previewFx() {
         (value.currency === "CNY" ? yuan(value.money) :
           `${yuan(value.money)} · ${value.fxDate} · 汇率 ${value.fxRate} · ${value.fxSource}`);
       quote.classList.toggle("error", Boolean(value.error));
+      DraftGuide.quote(rows[index].node, value.error);
     });
   } finally {
     fxRequest = "";
@@ -732,11 +752,21 @@ async function previewFx() {
   }
 }
 bind("preview", previewFx);
+bind("field-summary", () => DraftGuide.jump(selectedRows()));
 bind("save", async () => {
-  const rows = selectedRows().map(({ draft }) => draft);
+  if (working) return;
+  const selected = selectedRows();
+  const { errors, reviews } = DraftGuide.summary(selected);
+  if (errors || reviews) {
+    DraftGuide.jump(selected);
+    say(errors ? "请先补全红色标出的信息。" : "请修改橙色标出的内容，或点「已核对」确认。", true);
+    return;
+  }
+  const rows = selected.map(({ draft }) => draft);
   setWorking(true);
   try {
-    const count = await request("save", { rows });
+    const count = mode === "quick" ? await window.CashbookQuick.confirm(rows) : await request("save", { rows });
+    if (count == null) return;
     $("review-dialog").close();
     clearAudio();
     $("month").value = rows[0].day.slice(0, 7);
@@ -745,7 +775,9 @@ bind("save", async () => {
     await readSettings();
     await Daily.selectDay(Daily.day ? rows[0].day : "");
     const skipped = rows.length - count;
-    say(`已保存 ${count} 笔流水${skipped ? `，跳过 ${skipped} 笔重复记录` : ""}。`);
+    const rest = mode === "quick" ? draftData.length - rows.length : 0;
+    say(rest ? `已保存 ${count} 笔，另有 ${rest} 笔留在待核对中。` :
+      `已保存 ${count} 笔流水${skipped ? `，跳过 ${skipped} 笔重复记录` : ""}。`);
   } finally {
     setWorking(false);
   }
@@ -976,4 +1008,5 @@ async function refreshUsage() {
 }
 
 Daily.install();
+window.CashbookQuick?.install();
 if (window.cashbookPlatform) initialize().catch(report);

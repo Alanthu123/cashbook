@@ -17,6 +17,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="app.css">
   <script src="daily.js" defer></script>
+  <script src="drafts.js" defer></script>
   <script src="ledger.js" defer></script>
   <script src="api.js" defer></script>
   <script src="media.js" defer></script>
@@ -30,8 +31,8 @@
     <header class="header">
       <div class="brand"><img src="logo.png" width="30" height="30" alt=""><h1>Cashbook</h1></div>
       <div class="actions">
-        <button id="storage" class="quiet icon-button" data-icon="database" aria-label="存储"></button>
-        <button id="settings" class="quiet icon-button" data-icon="settings" aria-label="设置"></button>
+        <button id="storage" class="quiet icon-button" data-icon="database" aria-label="存储"><span>存储</span></button>
+        <button id="settings" class="quiet icon-button" data-icon="settings" aria-label="设置"><span>设置</span></button>
       </div>
     </header>
     <aside id="install-note" hidden>
@@ -89,7 +90,7 @@
     <div class="sheet-body">
       <div class="backup">
         <h3>账本备份</h3>
-        <p class="caption" id="backup-help">定期导出并妥善保管。账本只保存在本机，JSON 不含密钥。导入合并流水并跳过相同记录。</p>
+        <p class="caption" id="backup-help">账本保存在本机。请定期导出 JSON，备份只含已入账流水，不含密钥或待核对草稿。导入会跳过相同记录。</p>
         <div class="actions"><button id="export" data-icon="export">导出 JSON</button><button id="restore" data-icon="import">导入 JSON</button></div>
       </div>
       <form id="key-form" class="stack">
@@ -105,6 +106,7 @@
       <p class="message" role="status"></p>
     </div>
   </dialog>
+
 
   <dialog id="storage-dialog" aria-labelledby="storage-title">
     <header class="sheet-header"><h2 id="storage-title">本机存储</h2><button data-close class="quiet">关闭</button></header>
@@ -183,6 +185,7 @@
         <audio id="voice-audio" controls hidden></audio>
       </section>
       <p id="photo-errors" class="caption" hidden></p>
+      <button id="field-summary" class="field-summary" hidden></button>
       <div id="drafts" class="drafts"></div>
       <p class="message" role="status"></p>
     </div>
@@ -210,10 +213,10 @@
         <label class="wide">交易名称<input data-field="name" maxlength="100" placeholder="例如食堂"></label>
         <label>收支<select data-field="flowType"><option value="">请选择</option><option>支出</option><option>收入</option><option>不计收支</option></select></label>
         <label>交易日期<input data-field="day" type="date"></label>
-        <label>原金额<input data-field="originalMoney" inputmode="decimal" placeholder="0.00"></label>
+        <label>原金额<input data-field="originalMoney" inputmode="decimal" placeholder="0.00" required></label>
         <label>币种<input data-field="currency" list="currencies" maxlength="3" placeholder="CNY" autocapitalize="characters"></label>
         <label class="wide">分类<select data-field="industryType"></select></label>
-        <label class="wide">备注<input data-field="description" placeholder="例如中午吃饭" maxlength="300"></label>
+        <label class="wide">备注<input data-field="description" placeholder="选填，例如中午吃饭" maxlength="300"></label>
       </div>
       <details>
         <summary>支付方式与手填汇率</summary>

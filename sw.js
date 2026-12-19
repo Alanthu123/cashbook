@@ -1,8 +1,8 @@
 "use strict";
 
 const prefix = "cashbook-mobile-";
-const name = prefix + "b889a2977e74fcad";
-const assets = ["./app.js","./daily.js","./app.css","./logo.png","./ledger.js","./api.js","./media.js","./storage.js","./platform.js","./prompts.js","./manifest.webmanifest","./icon-180.png","./icon-192.png","./icon-512.png","./index.html"];
+const name = prefix + "a5ff736c33de86ec";
+const assets = ["./app.js","./daily.js","./drafts.js","./app.css","./logo.png","./ledger.js","./api.js","./media.js","./storage.js","./platform.js","./prompts.js","./manifest.webmanifest","./icon-180.png","./icon-192.png","./icon-512.png","./index.html"];
 const url = path => new URL(path, self.registration.scope).href;
 const allowed = new Set(assets.map(url));
 
