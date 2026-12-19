@@ -21,6 +21,10 @@
 
 ## 选择安装方式
 
+<p align="center">
+  <img src="docs/mobile/install.png" width="740" alt="用手机相机扫码，左侧下载 Android 1.3 APK，右侧用 Safari 打开 iPhone 主屏幕版">
+</p>
+
 | 设备 | 安装 | 数据和密钥 |
 | --- | --- | --- |
 | Android 8.0 及以上 | [下载签名 APK](https://github.com/Alanthu123/cashbook/releases/download/mobile-v1.3/Cashbook-Android-1.3.apk)。截图记账需要 Android 11 及以上 | 账本存入手机 SQLite，密钥使用 Android Keystore 加密 |
