@@ -574,6 +574,7 @@ bind("key-form", async () => {
   $("key").value = "";
   await readSettings();
   say(settings.sessionKey ? "密钥仅在本次打开期间有效。" : "密钥已保存在手机。");
+  await window.CashbookShortcut?.keySaved();
 }, "submit");
 bind("clear-key", async () => {
   await request("clearKey");

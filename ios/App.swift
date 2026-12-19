@@ -37,10 +37,12 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func sceneDidEnterBackground(_ scene: UIScene) {
         root.cancelAudio()
+        ScreenshotInbox.shared.clear()
     }
 
     func sceneDidBecomeActive(_ scene: UIScene) {
         cover.removeFromSuperview()
+        ScreenshotInbox.shared.onReady?()
     }
 }
 
@@ -86,8 +88,17 @@ final class BookController: UIViewController, WKNavigationDelegate, WKScriptMess
             web.topAnchor.constraint(equalTo: view.topAnchor),
             web.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
+        ScreenshotInbox.shared.onReady = { [weak self] in
+            guard let self, self.viewIfLoaded?.window?.windowScene?.activationState == .foregroundActive,
+                  self.isBook(self.web.url) else { return }
+            self.web.callAsyncJavaScript("window.cashbookShortcutReady?.()", arguments: [:],
+                                         in: nil, in: .page, completionHandler: nil)
+        }
         audio.onLevel = { [weak self] value in self?.event("audioLevel", value) }
         audio.onInterruption = { [weak self] in self?.cancelAudio() }
+        #if DEBUG && targetEnvironment(simulator)
+        Smoke.seedColdStart()
+        #endif
         openBook()
     }
 
@@ -140,7 +151,16 @@ final class BookController: UIViewController, WKNavigationDelegate, WKScriptMess
 
     private func handle(_ action: String, _ args: [String: Any]) async throws -> Any {
         let value = args["value"] as? String ?? ""
+        #if DEBUG && targetEnvironment(simulator)
+        if Smoke.enabled {
+            if action == "testScreenshot" { return try await Smoke.invoke() }
+            if action == "api" { return try Smoke.response(args) }
+        }
+        #endif
         switch action {
+        case "takeScreenshot":
+            guard viewIfLoaded?.window?.windowScene?.activationState == .foregroundActive else { return NSNull() }
+            return ScreenshotInbox.shared.take(accept: args["accept"] as? Bool == true)
         case "load": return try await files.read()
         case "commit":
             try await files.save(value)

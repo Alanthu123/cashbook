@@ -17,7 +17,7 @@ jobs:
         run: |
           xcodebuild -version
           node --version
-          node --test mobile/test.mjs
+          node --test mobile/test.mjs mobile/receipts.test.mjs
           bash ios/build.sh --test
       - name: Simulator screenshots with synthetic entries
         if: always()

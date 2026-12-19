@@ -10,6 +10,7 @@ window.cashbookPlatform = (() => {
   const store = openCashbookStore(call);
   const ledger = CashbookLedger;
   const media = CashbookMedia;
+  const receipts = CashbookReceipts;
   const el = id => document.getElementById(id);
   const today = () => {
     const now = new Date();
@@ -113,6 +114,28 @@ window.cashbookPlatform = (() => {
     return { rows, failures, stopped: stopping, remaining: queue(false) };
   }
 
+  function hasKey() {
+    return call ? call("hasKey") : !!key;
+  }
+
+  async function capture({ file, beforeSend, committing }) {
+    if (!(await store.read(receipts.options)).enabled) throw new Error("请先开启截图记账");
+    if (!(await hasKey())) throw new Error("请先在设置里填写 DeepSeek 密钥");
+    beforeSend();
+    const { hash, url } = await media.image(file, call);
+    const prior = await store.read(s => receipts.queued(s, hash));
+    if (prior) return prior;
+    const result = await api.recognize(url, hash, { beforeSend });
+    beforeSend();
+    const prepared = await receipts.prepare(result, today());
+    persist();
+    return store.write(state => {
+      beforeSend();
+      committing();
+      return receipts.process(state, prepared);
+    });
+  }
+
   function persist() {
     if (!call && navigator.storage?.persist) navigator.storage.persist().catch(() => {});
   }
@@ -163,10 +186,26 @@ window.cashbookPlatform = (() => {
     notify = emit;
     switch (action) {
       case "settings": {
-        const apiKey = call ? await call("hasKey") : !!key;
-        return store.read(s => ({ apiKey, sessionKey: !call, legacy: false, version: call ? "1.3 · iOS" : "1.3 · 主屏幕版",
+        const apiKey = await hasKey();
+        return store.read(s => ({ apiKey, sessionKey: !call, legacy: false, version: call ? "1.3.1 · iOS" : "1.3.1 · 主屏幕版",
+          quick: true, shortcut: receipts.options(s), pending: receipts.pending(s),
           categories: ledger.categories(s), ...ledger.overview(s) }));
       }
+      case "quickState": return store.read(receipts.options);
+      case "quickConfigure":
+        if (args.enable && !(await hasKey())) throw new Error("请先设置 DeepSeek 密钥");
+        return store.write(s => (s.shortcut = { ...receipts.options(s), enabled: args.enable === true }));
+      case "quickDuration":
+        return store.write(s => (s.shortcut = { ...receipts.options(s), seconds: args.seconds === 3 ? 3 : 5 }));
+      case "quickReview": return store.read(s => receipts.review(s, args.id));
+      case "quickDiscard": return store.write(s => receipts.discard(s, args.id));
+      case "quickFind": return store.read(s => receipts.find(s, args.id));
+      case "quickConfirm": {
+        const prepared = await ledger.preview(args.rows, lookup);
+        return store.write(s => receipts.confirm(s, args, prepared));
+      }
+      case "quickTake": return call ? call("takeScreenshot", { accept: args.accept }) : null;
+      case "quickCapture": return capture(args);
       case "storage": return store.read(s => {
         const size = new Blob([JSON.stringify(s)]).size;
         return { message: "本机共 " + s.flows.length + " 笔流水，账本和用量数据约 " +
@@ -224,5 +263,5 @@ window.cashbookPlatform = (() => {
       default: throw new Error("暂不支持此操作");
     }
   }
-  return { request };
+  return { request, native: !!native };
 })();

@@ -1,0 +1,33 @@
+#shot-home { display: flex; align-items: center; margin: -9px 0 13px; border-radius: 13px; background: #e6f2eb }
+#shot-home button { display: flex; align-items: center; gap: 7px; font-size: 14px; padding: 6px 11px }
+#shot-start { flex: 1; text-align: left }
+#shot-home #shot-how { font-size: 13px; color: #386751; font-weight: 500 }
+#shot-notice { position: fixed; z-index: 10; top: calc(8px + env(safe-area-inset-top)); left: 10px; right: 10px; display: flex; justify-content: center; pointer-events: none }
+#shot-pill { display: flex; align-items: center; gap: 14px; padding: 11px 18px; border: 0; color: white; background: #102f24; box-shadow: 0 4px 15px #0e332938; border-radius: 25px; pointer-events: auto; text-align: left; font-variant-numeric: tabular-nums }
+#shot-pill:disabled { opacity: 1 }
+#shot-action { color: #adf1ca; font-size: 13px; white-space: nowrap }
+#quick-dialog .quick-body { counter-reset: setup; gap: 12px }
+.shot-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px }
+.shot-heading h3, .shot-step h3 { margin: 0 }
+.shot-edition { font-size: 12px; color: #216044; background: #ffffffad; border-radius: 8px; padding: 4px 8px; font-weight: 600; white-space: nowrap }
+.shot-step, .shot-options { padding: 14px; background: white; border: 1px solid #deebe3; border-radius: 14px }
+.shot-step h3 { display: flex; align-items: center; gap: 8px }
+.shot-step h3::before { counter-increment: setup; content: counter(setup); display: inline-grid; place-items: center; width: 23px; height: 23px; flex: none; border-radius: 50%; background: #146447; color: #fff; font-size: 13px }
+.shot-step p, .shot-options p { margin-top: 8px }
+.shot-chain { margin: 10px 0; display: grid; justify-items: center; background: #f0f7f3; padding: 10px; color: #14573f; font-size: 14px; line-height: 1.4; border-radius: 12px }
+.shot-chain b { border: 1px solid #d5e7dd; background: white; padding: 8px 10px; border-radius: 9px; min-width: min(100%, 200px); text-align: center }
+.shot-step details { margin-top: 7px; font-size: 14px }
+.shot-step summary { padding: 7px 0; color: #146447; font-weight: 600 }
+#shot-test { width: 100%; margin-top: 12px }
+#shot-target, #shot-choose { position: relative; padding: 14px 8px; text-align: center; background: #fff; color: #14573f; border: 1px solid #bed8ca; border-radius: 12px; font-size: 14px }
+#shot-target { -webkit-user-select: text; user-select: text; border: 1px dashed #529976; padding: 22px 8px; font-size: 16px }
+#shot-target:empty::before { content: "长按此处粘贴截图"; pointer-events: none }
+#shot-file { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer }
+#shot-choose:focus-within { outline: 2px solid #258663 }
+#shot-dialog .message { font-weight: 600; margin: 2px 0 }
+#quick-dialog .quick-duration button { min-width: 52px; min-height: 40px }
+@media (max-width: 355px) {
+  #shot-home button { font-size: 13px; padding-inline: 8px }
+  .shot-heading { flex-wrap: wrap }
+  .shot-step, .shot-options { padding: 12px }
+}

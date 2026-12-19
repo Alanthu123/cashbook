@@ -2,13 +2,29 @@
 set -euo pipefail
 app=$1
 bundle=io.github.alanthu123.cashbook
-device=$(xcrun simctl list devices available -j | python3 -c '
+runtime=$(xcrun simctl list runtimes available -j | python3 -c '
+import json, sys
+versions = [r for r in json.load(sys.stdin)["runtimes"] if r["version"].startswith("18.") and "iOS-" in r["identifier"]]
+versions.sort(key=lambda r: (r["version"] == "18.2", r["version"]), reverse=True)
+print(versions[0]["identifier"] if versions else "")')
+device=""
+if [[ -n "$runtime" ]]; then
+  device=$(xcrun simctl create "Cashbook iPhone 15 Pro" "com.apple.CoreSimulator.SimDeviceType.iPhone-15-Pro" "$runtime" || true)
+fi
+if [[ -z "$device" ]]; then
+  device=$(xcrun simctl list devices available -j | python3 -c '
 import json, sys
 devices = [(runtime, d) for runtime, group in json.load(sys.stdin)["devices"].items()
            if ".iOS-" in runtime for d in group if d.get("isAvailable") and d["name"].startswith("iPhone")]
 assert devices, "No installed iPhone simulator"
 devices.sort(key=lambda pair: (pair[0], "Pro" in pair[1]["name"], "Max" not in pair[1]["name"]), reverse=True)
 print(devices[0][1]["udid"])')
+fi
+xcrun simctl list devices available -j | python3 -c '
+import json, sys
+for runtime, devices in json.load(sys.stdin)["devices"].items():
+    for d in devices:
+        if d["udid"] == sys.argv[1]: print("Testing", d["name"], runtime)' "$device"
 xcrun simctl boot "$device" || xcrun simctl list devices | grep "$device.*Booted"
 xcrun simctl bootstatus "$device" -b
 xcrun simctl install "$device" "$app"

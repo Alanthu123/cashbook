@@ -215,6 +215,6 @@ const CashbookLedger = (() => {
     return { days: monthLength(month), daily, categories: Array.from(groups.values()).sort((a, b) => b.cents - a.cents) };
   }
 
-  return { empty, validDate, clean, draft, cny, preview, merge, parseBackup, overview, categories, addCategory,
+  return { empty, id, validDate, clean, draft, cny, preview, merge, parseBackup, overview, categories, addCategory,
     backup, list, statistics };
 })();

@@ -10,6 +10,7 @@ window.CashbookQuick = (() => {
 
   function show(state) {
     quick = state;
+    if (window.CashbookShortcut) return window.CashbookShortcut.show(state);
     const enabled = state.enabled;
     $("quick-state").textContent = !settings.apiKey ? "请先填写 DeepSeek 密钥" :
       !enabled ? "尚未开启" : state.connected ? "已就绪 · 每次只截一张" : "已开启 · 等待系统授权";
@@ -33,6 +34,7 @@ window.CashbookQuick = (() => {
   }
 
   function displayPending() {
+    window.CashbookShortcut?.home();
     $("quick-open").hidden = !settings.quick;
     const rows = settings.pending || [];
     $("quick-pending").hidden = !rows.length;
@@ -98,6 +100,10 @@ window.CashbookQuick = (() => {
     if ($("quick-dialog").open) show(await request("quickState"));
     if (!initial && !$("review-dialog").open && !working) await refreshLedger();
     if (seq !== revision) return;
+    if (window.CashbookShortcut) {
+      if (initial) window.CashbookShortcut.ready();
+      return;
+    }
     const target = await request("quickRoute");
     if (target.type) deferred = target;
     await route();
@@ -116,9 +122,12 @@ window.CashbookQuick = (() => {
       openSettings("保存密钥后再开启截图记账。");
       $("key").focus();
     });
-    bind("quick-launcher", async () => show(await request("quickLauncher", { show: !quick.showKey })));
-    bind("quick-access", () => request("quickAccess"));
-    bind("quick-tile", () => request("quickTile"));
+    if (window.CashbookShortcut) window.CashbookShortcut.install(setup, openCandidate);
+    else {
+      bind("quick-launcher", async () => show(await request("quickLauncher", { show: !quick.showKey })));
+      bind("quick-access", () => request("quickAccess"));
+      bind("quick-tile", () => request("quickTile"));
+    }
     bind("quick-short", async () => show(await request("quickDuration", { seconds: 3 })));
     bind("quick-long", async () => show(await request("quickDuration", { seconds: 5 })));
     bind("quick-pending", () => {
@@ -161,7 +170,12 @@ window.CashbookQuick = (() => {
     const current = JSON.stringify(rows);
     const known = !!pending.existing || rows.some(row => row.duplicateOf);
     try {
-      return await request("quickConfirm", { rows, id: pending.id, another: known || retry === current });
+      const args = { rows, id: pending.id, another: known || retry === current };
+      if (window.CashbookShortcut) {
+        args.known = rows.map(row => ({ source: row.sourceImportKey, id: (pending.existing || row.duplicateOf)?.id }));
+        args.rechecked = retry === current;
+      }
+      return await request("quickConfirm", args);
     } catch (error) {
       if (!error.message.includes("疑似重复")) throw error;
       retry = current;

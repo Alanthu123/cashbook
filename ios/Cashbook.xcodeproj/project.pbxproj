@@ -8,6 +8,7 @@
 		AAAAAAAAAAAAAAAAAAAAA102 /* Services.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Services.swift; sourceTree = "<group>"; };
 		AAAAAAAAAAAAAAAAAAAAA103 /* VoiceCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceCapture.swift; sourceTree = "<group>"; };
 		AAAAAAAAAAAAAAAAAAAAA104 /* Smoke.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Smoke.swift; sourceTree = "<group>"; };
+		AAAAAAAAAAAAAAAAAAAAA109 /* ScreenshotIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotIntent.swift; sourceTree = "<group>"; };
 		AAAAAAAAAAAAAAAAAAAAA105 /* Web */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Web; sourceTree = "<group>"; };
 		AAAAAAAAAAAAAAAAAAAAA106 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		AAAAAAAAAAAAAAAAAAAAA107 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -16,6 +17,7 @@
 		AAAAAAAAAAAAAAAAAAAAA202 /* Services.swift */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAA102; };
 		AAAAAAAAAAAAAAAAAAAAA203 /* VoiceCapture.swift */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAA103; };
 		AAAAAAAAAAAAAAAAAAAAA204 /* Smoke.swift */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAA104; };
+		AAAAAAAAAAAAAAAAAAAAA209 /* ScreenshotIntent.swift */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAA109; };
 		AAAAAAAAAAAAAAAAAAAAA205 /* Web */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAA105; };
 		AAAAAAAAAAAAAAAAAAAAA206 /* Assets.xcassets */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAA106; };
 		AAAAAAAAAAAAAAAAAAAAAAA1 = {
@@ -39,6 +41,7 @@
 				AAAAAAAAAAAAAAAAAAAAA102 /* Services.swift */,
 				AAAAAAAAAAAAAAAAAAAAA103 /* VoiceCapture.swift */,
 				AAAAAAAAAAAAAAAAAAAAA104 /* Smoke.swift */,
+				AAAAAAAAAAAAAAAAAAAAA109 /* ScreenshotIntent.swift */,
 				AAAAAAAAAAAAAAAAAAAAA105 /* Web */,
 				AAAAAAAAAAAAAAAAAAAAA106 /* Assets.xcassets */,
 				AAAAAAAAAAAAAAAAAAAAA107 /* Info.plist */,
@@ -58,7 +61,7 @@
 			productReference = AAAAAAAAAAAAAAAAAAAAA108;
 			productType = "com.apple.product-type.application";
 		};
-		AAAAAAAAAAAAAAAAAAAAAAA5 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (AAAAAAAAAAAAAAAAAAAAA201, AAAAAAAAAAAAAAAAAAAAA202, AAAAAAAAAAAAAAAAAAAAA203, AAAAAAAAAAAAAAAAAAAAA204); runOnlyForDeploymentPostprocessing = 0; };
+		AAAAAAAAAAAAAAAAAAAAAAA5 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (AAAAAAAAAAAAAAAAAAAAA201, AAAAAAAAAAAAAAAAAAAAA202, AAAAAAAAAAAAAAAAAAAAA203, AAAAAAAAAAAAAAAAAAAAA204, AAAAAAAAAAAAAAAAAAAAA209); runOnlyForDeploymentPostprocessing = 0; };
 		AAAAAAAAAAAAAAAAAAAAAAA6 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		AAAAAAAAAAAAAAAAAAAAAAA7 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (AAAAAAAAAAAAAAAAAAAAA205, AAAAAAAAAAAAAAAAAAAAA206); runOnlyForDeploymentPostprocessing = 0; };
 		AAAAAAAAAAAAAAAAAAAAA301 = {
@@ -105,11 +108,11 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 10300;
+				CURRENT_PROJECT_VERSION = 10301;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = 1.3;
+				MARKETING_VERSION = 1.3.1;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.alanthu123.cashbook;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -123,11 +126,11 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 10300;
+				CURRENT_PROJECT_VERSION = 10301;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = 1.3;
+				MARKETING_VERSION = 1.3.1;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.alanthu123.cashbook;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

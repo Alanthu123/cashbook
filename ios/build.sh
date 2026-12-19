@@ -9,6 +9,10 @@ device="$root/Derived/Build/Products/Release-iphoneos/Cashbook.app"
 xcodebuild "${args[@]}" -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
 test -s "$device/Web/index.html"
 test -s "$device/Assets.car"
+test -s "$device/Web/shortcut.js"
+test -s "$device/Metadata.appintents/extract.actionsdata"
+grep -aq 'BookScreenshotIntent' "$device/Metadata.appintents/extract.actionsdata"
+echo "Found BookScreenshotIntent metadata in the device build"
 xcrun lipo "$device/Cashbook" -verify_arch arm64
 bundle=$(mktemp -d "$root/stage.XXXXXXXX")
 mkdir -p "$bundle/Payload"
