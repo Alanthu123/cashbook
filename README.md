@@ -1,118 +1,115 @@
-<div align="center" style="display:flex;align-items:center;justify-content:center;">
-<img src="/public/logo.png" width="80px" alt="cashbook" />
-<h1>Cashbook</h1>
+<div align="center">
+  <img src="mobile/icon-192.png" width="76" alt="Cashbook 应用图标">
+  <h1>Cashbook · 随手账本</h1>
+  <p>让每笔收支留在自己的手机上。打开日历，看看今天花了多少。</p>
+  <p>
+    <a href="https://github.com/Alanthu123/cashbook/releases/download/mobile-v1.3/Cashbook-Android-1.3.apk"><strong>下载 Android 1.3</strong></a>
+    &nbsp; · &nbsp;
+    <a href="https://alanthu123.github.io/cashbook/"><strong>iPhone 打开主屏幕版</strong></a>
+    &nbsp; · &nbsp;
+    <a href="https://github.com/Alanthu123/cashbook/releases/tag/mobile-v1.3">全部安装文件</a>
+  </p>
 </div>
 
-<p align="center">
-  <img alt="release" src="https://img.shields.io/github/v/release/dingdangdog/cashbook" />
-  <img alt="stars" src="https://img.shields.io/github/stars/dingdangdog/cashbook" />
-  <img alt="dorks" src="https://img.shields.io/github/forks/dingdangdog/cashbook" />
-</p>
-<p align="center">
-  <img alt="issues-open" src="https://img.shields.io/github/issues/dingdangdog/cashbook?color=important" />
-  <img alt="issues-close" src="https://img.shields.io/github/issues-closed/dingdangdog/cashbook?color=green" />
-  <img alt="license" src="https://img.shields.io/badge/license-MIT-yellow.svg" />
-  <img alt="Docker Pulls" src="https://img.shields.io/docker/pulls/dingdangdog/cashbook.svg" />
-<!--   <img alt="GitHub Releases Download" src="https://img.shields.io/github/downloads/dingdangdog/cashbook/total.svg" /> -->
-</p>
+> **从 Android 1.2 迁移？先保留旧版。** 安装 1.3 后，打开深绿色底、白色图案的 Cashbook，点首页「导入备份」选择旧 JSON。核对总笔数和金额后，再决定是否移除旧版。[查看迁移步骤](#迁移与备份)
 
-**重要声明：**
-1. **本仓库不再增加新功能，只做BUG维护，并且随时可能停更~**；
-2. **本仓库即便维护，也只会维护主分支（Postgre数据库），其他分支有需要者请自行拉取维护~**
-3. **新仓库 https://github.com/dingdangdog/Jimily-release 正在建设中~**
+| 每天花了多少 | 哪天支出最多 | 哪些信息需要核对 |
+| :--: | :--: | :--: |
+| <img src="docs/mobile/ledger.png" width="253" alt="按日期汇总收支和交易笔数，点日期折叠明细"> | <img src="docs/mobile/calendar.png" width="253" alt="日历每格显示当天支出，选中 19 日查看三笔流水"> | <img src="docs/mobile/review.png" width="253" alt="金额空缺时用红色提示，收支方向、日期和币种用橙色提示核对"> |
 
+图中均为虚构流水。以 12 月 19 日为例，咖啡 18.50 元、地铁 4 元、午餐 32 元，日历上合计 54.50 元。点当天即可核对这三笔。
 
-记米粒（Jimily）在线体验：https://jimily.oldmoon.top (体验账号: `jimilydemo`/`jimily2026`)
+## 选择安装方式
 
-- 官方文档站：[https://doc.cashbook.oldmoon.top](https://doc.cashbook.oldmoon.top)
-- 在线体验：[cashbook.oldmoon.top](https://cashbook.oldmoon.top/) (体验账号: `cashbook`/`cashbook`)
-- QQ交流群：`564081656`
+| 设备 | 安装 | 数据和密钥 |
+| --- | --- | --- |
+| Android 8.0 及以上 | [下载签名 APK](https://github.com/Alanthu123/cashbook/releases/download/mobile-v1.3/Cashbook-Android-1.3.apk)。截图记账需要 Android 11 及以上 | 账本存入手机 SQLite，密钥使用 Android Keystore 加密 |
+| iPhone 日常使用 | 在 Safari [打开 Cashbook](https://alanthu123.github.io/cashbook/)，点「分享 → 添加到主屏幕」，从桌面图标启动 | 账本保存在当前应用的本机存储中，密钥仅在本次打开期间有效 |
+| iOS 16 及以上原生版 | [下载未签名 IPA](https://github.com/Alanthu123/cashbook/releases/download/mobile-v1.3/Cashbook-iOS-1.3-unsigned.ipa)。需先完成 Apple 开发签名，无法点链接直接安装 | 本机账本受 iOS 文件保护，密钥保存在钥匙串 |
 
-## 简述（Description）
+第一次用 iPhone，请联网打开桌面版，等「设置」里显示「离线记账已就绪」再导入备份。Safari 标签页和桌面应用可能分别保存账本。手动记账、查账和分类统计都可以离线使用，无需注册或搭建服务器。
 
-Cashbook记账本。
+## 记一笔，查一天
 
-- 在数据记录上追求简单、易用、自主可控；
-- 在统计分析上力求清晰、美观、简洁有效。
+- **手动记账**　默认使用今天、支出、人民币和「其他」。在日历中补记会沿用选中日期，按分类筛选后会带入该分类。选「交通」时可自动填入「交通支出」，自行改名后保留手填名称。
+- **拍照、图片或语音**　可从相册和文件追加图片，每批最多 30 张。语音支持按住说话、松开发送，也可以直接输入文字继续修正草稿。识别需要自己的 [DeepSeek API 密钥](https://platform.deepseek.com/api_keys)。
+- **填写与核对**　红色提示框说明缺失或格式错误的原因，橙色提示框指出识别存疑或自动补全的内容。点「定位」跳到相应位置。金额缺失时须手填，其他建议值可以改，也可以核对后保留。
+- **按日查账**　「流水」按日期分组，点日期可折叠。日历格显示当天支出，点日期看完整金额、收入和明细。「不计收支」保留在流水中，不计入收入或支出。单日超过一页时，日小计仍按全部记录计算。
+- **改账和统计**　点流水可修改，左滑可编辑或删除，删除前有二次确认。进入「统计」切换折线图和柱状图，点支出分类可筛选流水，也可添加新分类。
+- **外币与实付**　若账单明确显示实际结算的人民币金额，优先采用该金额。仅有外币时，可按交易日查询历史汇率，或手填汇率后核对折算金额。
 
-**重要提示：如果需要部署到公网，请自行修改各类环境变量！！！**  
-（如：后台账号密码、数据库密码等）
+## Android 截图记账
 
-## 开始使用（Get Started）
+1. 在 Cashbook「设置」中保存 DeepSeek 密钥。打开「截图记账」，读完说明后点「同意并开启」。
+2. 点「打开无障碍设置」，在系统中启用「Cashbook 截图记账」，然后返回应用，确认显示「已就绪」。
+3. 点「添加到控制中心」，也可以从控制中心的编辑菜单添加「截图记账」。系统支持时还可使用无障碍快捷按钮。
+4. 在付款或收款详情页触发一次。信息明确且未发现重复的单笔人民币收支会写入本地账本。顶部胶囊默认显示 **5 秒**，可选 **3 秒**。点胶囊可修改金额，识别过程中点击可取消入账。
+5. 多笔、存疑或疑似重复的结果先进入首页「待核对」。对照原流水后，可忽略重复草稿。确实是不同的两笔时，选「仍要新增」。多笔草稿只保存勾选的部分，未选的仍保留。
 
-- [使用说明](https://doc.cashbook.oldmoon.top/guide/)
-- [部署手册](https://doc.cashbook.oldmoon.top/deploy/)
-- [开发指南](https://doc.cashbook.oldmoon.top/development/)
-- [常见问题](https://doc.cashbook.oldmoon.top/question/)
+**荣耀 MagicOS 11**　打开「设置 → 快捷键」，推荐选双击。若有「应用快捷方式」，选「Cashbook → 截图记账」。若只提供「打开应用」，可先在 Cashbook 的截图设置里显示独立的「截图记账」入口，再尝试绑定。系统无法确认触发来源时会多一次点按。若两个入口都没有，可直接用控制中心。
 
-## 版本对照表
+普通打开 Cashbook 不会截屏。实体键能否绑定由机型和系统决定。顶部提示由 Cashbook 绘制，外观与荣耀原生灵动胶囊有差异。详见[荣耀快捷键说明](https://www.honor.com/cn/support/content/zh-cn15911990/)、[灵动胶囊支持范围](https://www.honor.com/cn/support/content/zh-cn15908496/)和 [Android 使用说明](android/README.md)。
 
-请阅读下面的版本对照表，选择适合你的版本进行部署！
+## 迁移与备份
 
-|latest|指定版本|数据库|系统自适应|
-|---|---|---|---|
-|latest|4.3.0|Postgresql|x86/arm64|
+1. 在旧版「设置 → 导出 JSON」保存完整账本。已有最新备份可直接使用。
+2. Android 1.3 启用新的应用 ID 和签名，与旧版同名并存。系统无法用新签名覆盖旧包。iPhone 请先从桌面图标打开应用。
+3. 空账本点首页「导入备份」，已有账本点「设置 → 导入 JSON」。导入合并新流水，跳过相同 ID 或相同来源的记录，保留原有流水。
+4. 核对总笔数、最早和最晚日期、各月收支。确认后再移除旧版。识别功能需要重新填写密钥。
 
-详情请查看 [DockerHub](https://hub.docker.com/repository/docker/dingdangdog/cashbook/tags)
+**各设备独立保存，不自动同步。** JSON 是已入账流水的迁移文件，包含原币、汇率和流水所用分类，不含 API 密钥、费用历史、未使用的分类、待核对草稿和原始图片。相同 ID 的修改不会覆盖对端记录。建议确定一个主账本，定期导出到可信位置。卸载、清除网站数据、换手机或更换签名前请先备份。文件包含明文交易信息，请勿上传到公开仓库或问题反馈区。
 
-## 主要功能
+## 隐私与费用
 
-- [x] 前台后台分离，独立后台方便对系统进行管理；
-- [x] 前台注册功能；
-- [x] 明暗主题；
-- [x] `Docker` 部署；
-- [x] 支持 *支付宝CSV* 账单文件导入；
-- [x] 支持 *微信CSV* 账单文件导入；
-- [x] 支持 *京东金融CSV* 账单文件导入；
-- [x] 三方数据导入时，消费类型自动转换（可以自行配置转换结果）；
-- [x] 支持 *模板导入* ；
-- [x] 直观的消费日历看板；
-- [x] 月度账单分析（后期集成个AI？）；
-- [x] 美观的数据分析图表，包括图标如下：
-  - [x] 支出类型统计饼图；
-  - [x] 支付方式统计饼图；
-  - [x] 每日流水统计曲线图；
-  - [x] 每月流水统计柱状图；
-  - [x] 流水归属统计饼图；
-- [x] 多用户模式，用户之间数据隔离；
-- [x] 多账本模式，账本之间数据独立；
-- [x] 需要数据库：Postgre/Mysql/SqlServer/Sqlite数据库；
-- [x] 可以上传小票图片；
-- [x] 账本数据快速迁移（账本数据导入/导出）；
-- [x] 系统数据快速迁移（系统数据导入/导出）；
-- [x] 自助平账（收入/支出抵消）；
-- [x] 共享账本（多用户共用一个账本）；
-- [x] WEB移动端适配；
-- [ ] 主题系统（没做过，不会做，但想做）；
-- [ ] ……
+手动输入、日历和统计在本机处理。使用智能功能时，应用按需把所选图片、语音、对话草稿和分类发给 DeepSeek。历史汇率查询通过 DeepSeek Fetch 读取 Frankfurter 的币种和日期报价。
 
-## 智能记账
+截图功能默认关闭。启用后，每次主动触发只请求一次屏幕截图，不持续监视、不读取控件树、不代替用户点击。Cashbook 不保存截图原图，只保存结构化流水、待核对信息和用于去重的摘要。截图可能包含姓名、余额和订单号，**触发前请确认画面适合发送**。请避开密码、验证码和聊天页面。受系统保护的页面请改用手动记账。已发出的请求即使取消入账也可能产生费用。
 
-在「流水 → 智能记账」打开语音或文字记账，也可以从「导入导出 → 图片账单导入」选取多张收据或截图。首次使用时，在面板里的「设置密钥」填入 [DeepSeek API 密钥](https://platform.deepseek.com/api_keys)。密钥只保留在当前打开的流水页。使用识别时，选定的图片、语音或对话内容会发送给 DeepSeek，API 调用由该密钥所属账户计费。
+「设置 → API 费用」按月展示本机用量、分类费用和最近 20 次调用。1.3 采用 [DeepSeek 官方人民币单价](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) 估算，高峰时段或语音优惠可能显示区间。未返回用量的请求单独提示。余额沿用账户结算币种，实际扣款以服务商账单为准。AI 可能识别错误，建议定期对账。
 
-- **语音记账**需要 HTTPS 或 localhost 和麦克风权限。点「开始说话」，说“今天中午在食堂花了十八元”，点「停止并发送」。系统转写并生成草稿，可继续说“改成二十元”，也可以用文字或直接修改草稿。勾选朗读后，助手会尝试播放语音回复。
-- **图片导入**支持 JPG、PNG、WebP 和 GIF，每批最多选 30 张，每张不超过 10 MB。某张图片识别失败时可单独重试。对识别不清的日期、金额或币种，可在草稿里手动补充。批量确认会跳过同一账本里已经录过的相同图片条目。识别时使用的原图可在导入面板查看，如需长期保留可使用流水原有的小票附件功能。
-- **外币换算**按交易日期把 USD、GBP、JPY 等币种折合成人民币。流水列表、日历总支出和报表金额统一用人民币。原金额、原币、汇率及其日期可在入账预览和流水编辑中查看，也可随 JSON 导出备份。当天没有报价时采用服务商返回的较早参考汇率，有效历史汇率缺失时请核对日期和币种。[Frankfurter 历史汇率说明](https://frankfurter.dev/methodology/)
+## 版本沿革
 
-这项功能使用 [DeepSeek 图像接口](https://api-docs.deepseek.com/guides/vision/)、[语音识别接口](https://api-docs.deepseek.com/guides/asr/)和[语音合成接口](https://api-docs.deepseek.com/guides/tts/)。自行部署时需要让 Cashbook 服务访问 `api.deepseek.com` 和 `api.frankfurter.dev`。使用 Docker 的部署可从本仓库构建新镜像（`docker build -t cashbook-local:smart-entry .`），然后把现有 Compose 中的 Cashbook 镜像改为 `cashbook-local:smart-entry` 并重新启动。继续使用现有数据库和数据卷。数据库迁移默认在应用启动时应用，如部署关闭了自动迁移，请先用 `npx prisma migrate deploy` 更新数据库。
+本项目从 [dingdangdog/cashbook](https://github.com/dingdangdog/cashbook) 分支发展而来。早期工作围绕自建网页账本展开，后来将存储、记账和识别移到手机。现在的移动端有独立版本号，手机使用不依赖原服务。原项目的服务端代码和 [MIT 许可](LICENSE) 仍保留。
 
-## Android 客户端
+### 1.3　每日收支、快捷记账与 iPhone　2026-12-19
 
-Android 1.2 支持手机本地账本、批量选图、人民币实付优先、分类统计、左滑流水操作和按住录音。手动人民币记账可以离线使用。使用同签名的 APK 覆盖安装会保留流水和已有 DeepSeek 密钥。[Android 构建与版本维护](android/README.md)
+- 重新设计手机首页，增加按日分组、支出日历、按天补记和整日汇总。支持按月、按分类、按日交叉查看。
+- 新增 iPhone 主屏幕版和 Swift 原生工程，复用账本格式、输入界面与计费规则。补充离线缓存、文件导入导出、钥匙串与重启读写检查。
+- 安卓增加按次截图、控制中心、可选快捷键入口、顶部胶囊、疑似重复对照与持久保存的待核对列表。
+- 增加逐项高亮、默认值、错误定位和人工核对。API 账单改用人民币估算。新签名版本在首页提供备份迁移入口。
 
-## Star
+[发布说明和校验值](https://github.com/Alanthu123/cashbook/releases/tag/mobile-v1.3) · [日历、iPhone 与计费](https://github.com/Alanthu123/cashbook/commit/6de428cb8913ea1e0a6f4dd274530c196abaed00) · [截图与表单核对](https://github.com/Alanthu123/cashbook/commit/d327310362196116c60521df139e2548a6f056e4)
 
-[![Star History Chart](https://api.star-history.com/svg?repos=dingdangdog/cashbook&type=Date)](https://star-history.com/#dingdangdog/cashbook&Date)
+### 1.2　批量导入与分类　2026-12-01
 
-## 贡献者（Contributor）
+- 相册和文件支持多选、追加、失败重试。账单优先采用实付人民币，外币按交易日换算。
+- 增加 11 个支出分类、自定义分类、分类筛选、按日折线图和柱状图。导入备份后立即刷新分类。
+- 加入左滑编辑与删除、删除确认、按住录音、松开发送和实时音量条。该版本沿用 1.1 的签名与应用 ID。
 
-<a href="https://github.com/dingdangdog/cashbook/graphs/contributors"><img src="https://contrib.rocks/image?repo=dingdangdog/cashbook" /></a>
+[Android 1.2 发布记录](https://github.com/Alanthu123/cashbook/releases/tag/android-v1.2)
 
-<!-- ### 开发工具（Tools）
+### 1.1　独立的手机本地账本　2026-12-01
 
-<div style="display:flex; align-item:left">
-<a href='https://www.jetbrains.com/community/opensource' ref='nofollow'><img src='https://github.com/gilbarbara/logos/blob/main/logos/webstorm.svg' width='60px' height='60px'/></a> &nbsp;
-<a href='https://www.jetbrains.com/community/opensource' ref='nofollow'><img src='https://github.com/gilbarbara/logos/blob/main/logos/goland.svg' width='60px' height='60px'/></a> &nbsp;
-<a href='https://www.jetbrains.com/community/opensource' ref='nofollow'><img src='https://github.com/get-icon/geticon/blob/master/icons/intellij-idea.svg' width='60px' height='60px'/></a> &nbsp; 
-<a href='https://code.visualstudio.com/'><img src='https://github.com/get-icon/geticon/blob/master/icons/visual-studio-code.svg' width='60px' height='60px'/></a>
-</div> -->
+将流水迁入手机 SQLite，加入离线手动记账、手机直连 DeepSeek、语音和文字连续修正、图片草稿、历史汇率及 API 用量。密钥通过 Android Keystore 加密保存，账本可单独导出。
+
+[查看 1.1 变更](https://github.com/Alanthu123/cashbook/commit/7376e8c38740d70273a326898e57df44cc0171b9)
+
+### 1.0　Android 入口和备份格式　2026-12-01
+
+首个 Android 客户端连接自建 Cashbook 服务。增加本机存储统计和带版本号的 JSON 备份，保留旧流水数组的导入能力，随后修正文件选择器中的导出文件名。
+
+[Android 客户端](https://github.com/Alanthu123/cashbook/commit/16b145bf98e1c16f2085d7fb7133cbbbe019878f) · [文件名修正](https://github.com/Alanthu123/cashbook/commit/f84e03466835c6472bf95e27b73c56e9e718ee73)
+
+### 早期网页分支　2026 年 11 月至 12 月
+
+在原有网页流水中加入 DeepSeek 小票识别、语音录入、草稿确认、原币与汇率字段，统一用人民币展示支出和汇总，并改善弹窗和键盘焦点。
+
+[网页智能记账合并记录](https://github.com/Alanthu123/cashbook/pull/1) · [当时的服务端说明](https://github.com/Alanthu123/cashbook/blob/614e1def64f8ec4a7a75866cec49370d13067602/README.md)
+
+## 开发与验证
+
+- [Android 工程和签名说明](android/README.md) · [iOS 与主屏幕版构建说明](ios/README.md)
+- [共享手机界面](android/app/assets) · [本地账本和离线构建](mobile) · [识别提示词](shared/cashbook-prompts.json)
+- [iPhone 模拟器构建记录](https://github.com/Alanthu123/cashbook/actions/runs/50486785801) · [1.3 校验文件](https://github.com/Alanthu123/cashbook/releases/download/mobile-v1.3/SHA256SUMS.txt)
+
+1.3 的验证包括安卓模拟器并存与迁移、快捷触发和核对流程、iPhone 模拟器重启、WebKit 与 Chrome 离线读写。截图验证使用虚构交易和模拟响应。荣耀实体键适配和真实模型的识别准确率仍需真机使用验证。
