@@ -1,0 +1,124 @@
+import Foundation
+import Security
+
+actor LocalFiles {
+    private func url() throws -> URL {
+        let folder = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                 appropriateFor: nil, create: true)
+        return folder.appendingPathComponent("ledger-v1.json")
+    }
+
+    func read() throws -> String {
+        let path = try url()
+        do { return try String(contentsOf: path, encoding: .utf8) }
+        catch CocoaError.fileReadNoSuchFile { return "" }
+        catch { throw BookError("无法读取本机账本，请先解锁设备并重新打开。") }
+    }
+
+    func save(_ value: String) throws {
+        guard let parsed = try JSONSerialization.jsonObject(with: Data(value.utf8)) as? [String: Any],
+              parsed["version"] as? Int == 1, parsed["flows"] is [Any] else {
+            throw BookError("账本格式有误，未写入文件")
+        }
+        try Data(value.utf8).write(to: url(), options: [.atomic, .completeFileProtection])
+    }
+}
+
+enum Vault {
+    private static var query: [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: Bundle.main.bundleIdentifier!,
+         kSecAttrAccount as String: "DeepSeek"]
+    }
+
+    static func exists() throws -> Bool {
+        let code = SecItemCopyMatching(query as CFDictionary, nil)
+        if code == errSecItemNotFound { return false }
+        guard code == errSecSuccess else { throw BookError("请先解锁手机再访问钥匙串") }
+        return true
+    }
+
+    static func read() throws -> String {
+        var q = query
+        q[kSecReturnData as String] = true
+        var value: CFTypeRef?
+        guard SecItemCopyMatching(q as CFDictionary, &value) == errSecSuccess,
+              let bytes = value as? Data, let key = String(data: bytes, encoding: .utf8) else {
+            throw BookError("请先在设置里填写 DeepSeek API 密钥")
+        }
+        return key
+    }
+
+    static func save(_ key: String) throws {
+        guard (1...256).contains(key.utf8.count), key.utf8.allSatisfy({ (33...126).contains($0) }) else {
+            throw BookError("请输入有效的 DeepSeek API 密钥")
+        }
+        let fields: [String: Any] = [kSecValueData as String: Data(key.utf8),
+             kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly]
+        let status = SecItemUpdate(query as CFDictionary, fields as CFDictionary)
+        if status == errSecSuccess { return }
+        guard status == errSecItemNotFound,
+              SecItemAdd(query.merging(fields, uniquingKeysWith: { _, new in new }) as CFDictionary, nil) == errSecSuccess
+        else { throw BookError("密钥未能保存到钥匙串") }
+    }
+
+    static func clear() throws {
+        let code = SecItemDelete(query as CFDictionary)
+        guard code == errSecSuccess || code == errSecItemNotFound else { throw BookError("密钥未能移除") }
+    }
+}
+
+private final class NoRedirects: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
+    }
+}
+
+final class DeepSeekClient {
+    private let session: URLSession = {
+        let config = URLSessionConfiguration.ephemeral
+        config.urlCache = nil
+        config.httpShouldSetCookies = false
+        config.timeoutIntervalForRequest = 65
+        config.timeoutIntervalForResource = 90
+        return URLSession(configuration: config, delegate: NoRedirects(), delegateQueue: nil)
+    }()
+
+    func send(path: String, json: Any?, audio: Data?) async throws -> Any {
+        guard ["/user/balance", "/chat/completions", "/v1/tools/asr", "/v1/tools/tts", "/v1/tools/fetch"].contains(path),
+              let url = URL(string: "https://api.deepseek.com" + path) else { throw BookError("此接口不可用") }
+        var request = URLRequest(url: url)
+        request.setValue("Bearer " + (try Vault.read()), forHTTPHeaderField: "Authorization")
+        if path == "/v1/tools/asr" {
+            guard let audio else { throw BookError("录音已停止，请重新录音") }
+            let boundary = "Cashbook-" + UUID().uuidString
+            let header = "--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"speech.wav\"\r\n" +
+                         "Content-Type: audio/wav\r\n\r\n"
+            var data = Data(header.utf8)
+            data.append(audio)
+            data.append(Data("\r\n--\(boundary)--\r\n".utf8))
+            request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+            request.httpBody = data
+            request.httpMethod = "POST"
+        } else if path != "/user/balance" {
+            guard let body = json as? [String: Any] else { throw BookError("请求格式有误") }
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try JSONSerialization.data(withJSONObject: body)
+            request.httpMethod = "POST"
+        }
+        let (data, response): (Data, URLResponse)
+        do { (data, response) = try await session.data(for: request) }
+        catch { throw BookError("无法连接 DeepSeek，请检查网络并重试") }
+        let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200...299).contains(code) else {
+            let errors = [401: "密钥无效或已过期", 402: "账户余额不足", 403: "没有接口权限", 429: "请求过于频繁，请稍后重试"]
+            throw BookError("DeepSeek " + (errors[code] ?? "请求失败（\(code)）"))
+        }
+        guard data.count < 8 * 1024 * 1024 else { throw BookError("接口返回的数据过大") }
+        if path == "/v1/tools/tts" { return data.base64EncodedString() }
+        guard let result = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw BookError("DeepSeek 没有返回有效数据")
+        }
+        return result
+    }
+}

@@ -28,16 +28,20 @@ let monthStats;
 let chartMode = "line";
 let statsRequest = 0;
 
-window.addEventListener("message", event => {
+function notice(event, detail) {
+  if (event === "photoProgress") $("photo-progress").textContent = detail;
+  if (event === "audioLevel" && recording) renderAudioLevel(detail);
+  if (event === "transcript") $("chat-text").value = detail;
+  if (event === "recordingStopped") setRecording(false);
+  if (event === "usageIssue") say(detail, true);
+}
+
+if (!window.cashbookPlatform) window.addEventListener("message", event => {
   if (event.data !== "cashbook-android" || !event.ports[0]) return;
   port = event.ports[0];
   port.onmessage = ({ data }) => {
     const response = JSON.parse(data);
-    if (response.event === "photoProgress") $("photo-progress").textContent = response.detail;
-    if (response.event === "audioLevel" && recording) renderAudioLevel(response.detail);
-    if (response.event === "transcript") $("chat-text").value = response.detail;
-    if (response.event === "recordingStopped") setRecording(false);
-    if (response.event === "usageIssue") say(response.detail, true);
+    if (response.event) notice(response.event, response.detail);
     const call = pending.get(response.id);
     if (!call) return;
     pending.delete(response.id);
@@ -48,6 +52,7 @@ window.addEventListener("message", event => {
 }, { once: true });
 
 function request(action, args = {}) {
+  if (window.cashbookPlatform) return window.cashbookPlatform.request(action, args, notice);
   if (!port) return Promise.reject(new Error("正在打开账本，请稍后"));
   const id = ++counter;
   return new Promise((resolve, reject) => {
@@ -99,8 +104,10 @@ async function initialize() {
 
 async function readSettings() {
   settings = await request("settings");
-  $("key-state").textContent = settings.apiKey ? "已保存密钥。填写新密钥可以替换。" :
-    "使用图片、语音或自动汇率时需要填写密钥。";
+  $("migrate").hidden = settings.total !== 0;
+  $("key-state").textContent = settings.sessionKey ?
+    (settings.apiKey ? "本次已启用。关闭或重新载入后需再填写。" : "密钥仅用于本次打开，不写入账本或浏览器存储。") :
+    settings.apiKey ? "已保存密钥。填写新密钥可以替换。" : "使用图片、语音或自动汇率时需要填写密钥。";
   $("clear-key").hidden = !settings.apiKey;
   $("legacy").hidden = !settings.legacy;
   $("version").textContent = "版本 " + settings.version;
@@ -118,24 +125,17 @@ function populateCategories() {
 
 async function refreshLedger(reset = true) {
   const statement = ++listRequest;
-  if (reset) monthPage = 0;
+  const page = reset ? 0 : monthPage + 1;
   $("month").value ||= localDate().slice(0, 7);
   const category = $("category-filter").value;
-  const data = await request("list", { month: $("month").value, page: monthPage, category });
-  if (statement !== listRequest) return;
-  $("summary-label").textContent = category ? category + "支出" : "月度支出";
-  $("out").textContent = yuan(data.outCents / 100);
-  $("in").textContent = yuan(data.inCents / 100);
-  $("count").textContent = data.count + " 笔";
-  $("empty").hidden = data.count > 0;
-  $("empty").textContent = category ? "这个月暂无该分类的流水。" : "这个月还没有流水。点「手动记账」开始。";
-  $("more").hidden = !data.more;
-  if (reset) {
-    showEntryActions();
-    $("entries").replaceChildren();
-  }
-  for (const entry of data.rows) {
-    $("entries").append(entryItem(entry));
+  $("more").disabled = true;
+  try {
+    const data = await request("list", { month: $("month").value, page, category, day: Daily.day });
+    if (statement !== listRequest) return;
+    Daily.render(data, reset, category);
+    monthPage = page;
+  } finally {
+    if (statement === listRequest) $("more").disabled = false;
   }
 }
 
@@ -147,18 +147,20 @@ function entryItem(entry) {
   const button = document.createElement("button");
   button.className = "entry-body";
   const info = document.createElement("span");
+  info.className = "entry-info";
   const title = document.createElement("span");
   title.className = "entry-title";
   title.textContent = entry.name;
   const meta = document.createElement("span");
   meta.className = "caption";
-  meta.textContent = [entry.day, entry.flowType, entry.industryType ||
-    (entry.flowType === "支出" ? "未分类" : ""), entry.description].filter(Boolean).join(" · ");
+  meta.textContent = [entry.flowType === "支出" ? entry.industryType || "未分类" : entry.flowType,
+    entry.description || entry.payType].filter(Boolean).join(" · ");
   info.append(title, meta);
   const value = document.createElement("span");
-  value.className = "entry-money" + (entry.flowType === "支出" ? " expense" : "");
-  value.textContent = yuan(entry.money);
-  button.append(info, value);
+  value.className = "entry-money " + ({ 支出: "expense", 收入: "income" }[entry.flowType] || "neutral");
+  value.textContent = (entry.flowType === "支出" ? "−" : entry.flowType === "收入" ? "+" : "") + yuan(entry.money);
+  button.setAttribute("aria-label", [entry.day, entry.name, entry.flowType, yuan(entry.money), meta.textContent].join("，"));
+  button.append(Daily.badge(entry), info, value);
   const actions = document.createElement("div");
   actions.className = "entry-actions";
   const edit = document.createElement("button");
@@ -386,6 +388,9 @@ function setWorking(value) {
   $("voice").disabled = value;
   $("photos").disabled = value;
   $("settings").disabled = value;
+  $("import-home").disabled = value;
+  $("restore").disabled = value;
+  $("export").disabled = value;
   for (const fieldset of $("drafts").querySelectorAll("fieldset")) fieldset.disabled = value;
   for (const btn of document.querySelectorAll("dialog button[data-close]")) btn.disabled = value || recording;
   updatePhotoControls();
@@ -537,13 +542,19 @@ async function processTurn(action, message = "") {
   }
 }
 
-bind("storage", () => request("storage"));
+bind("storage", async () => {
+  const result = await request("storage");
+  if (result?.message) {
+    $("storage-size").textContent = result.message;
+    $("storage-dialog").showModal();
+  }
+});
 bind("settings", () => openSettings());
 bind("key-form", async () => {
   await request("saveKey", { value: $("key").value });
   $("key").value = "";
   await readSettings();
-  say("密钥已保存在手机。");
+  say(settings.sessionKey ? "密钥仅在本次打开期间有效。" : "密钥已保存在手机。");
 }, "submit");
 bind("clear-key", async () => {
   await request("clearKey");
@@ -551,15 +562,26 @@ bind("clear-key", async () => {
   say("已移除密钥。");
 });
 bind("export", async () => {
-  if (await request("export")) say("账本备份已保存。");
+  const done = await request("export");
+  if (done) say(typeof done === "string" ? done : "账本备份已保存。");
 });
-bind("restore", async () => {
-  const count = await request("restore");
-  if (count === null) return;
-  await readSettings();
-  await refreshLedger();
-  say(`已导入 ${count} 笔流水。`);
-});
+async function restoreBackup() {
+  if (working) return;
+  setWorking(true);
+  try {
+    const result = await request("restore");
+    if (result === null) return;
+    await readSettings();
+    $("category-filter").value = "";
+    if (result.latest) $("month").value = result.latest.slice(0, 7);
+    await Daily.selectDay("");
+    say(`新增 ${result.added} 笔，账本共 ${result.total} 笔。相同记录已跳过。`);
+  } finally {
+    setWorking(false);
+  }
+}
+bind("restore", restoreBackup);
+bind("import-home", restoreBackup);
 bind("legacy", () => request("openLegacy"));
 bind("api-costs", async () => {
   $("settings-dialog").close();
@@ -581,7 +603,8 @@ bind("balance", async () => {
   $("balance-result").textContent = "正在查询账户余额…";
   try {
     const result = await request("balance");
-    const balances = (result.balance_infos || []).map(item => `${item.currency} ${item.total_balance}`);
+    const balances = (result.balance_infos || []).map(item =>
+      item.currency === "CNY" ? apiYuan(item.total_balance) : `${item.currency} ${item.total_balance}`);
     $("balance-result").textContent = balances.length ? "当前账户可用余额 " + balances.join(" · ") : "当前账户没有余额数据。";
     if (result.is_available === false) $("balance-result").textContent += " 当前余额不足以调用 API。";
   } catch (error) {
@@ -590,13 +613,10 @@ bind("balance", async () => {
     button.disabled = false;
   }
 });
-bind("month", () => refreshLedger(), "change");
 bind("category-filter", () => refreshLedger(), "change");
-bind("more", () => {
-  monthPage++;
-  return refreshLedger(false);
-});
-bind("manual", () => openReview("manual", [{ day: localDate(), flowType: "支出", currency: "CNY" }]));
+bind("more", () => refreshLedger(false));
+bind("manual", () => openReview("manual", [{ day: Daily.day || localDate(), flowType: "支出", currency: "CNY",
+  industryType: $("category-filter").value || "其他" }]));
 bind("voice", () => {
   if (haveKey()) openReview("voice", []);
 });
@@ -720,7 +740,10 @@ bind("save", async () => {
     $("review-dialog").close();
     clearAudio();
     $("month").value = rows[0].day.slice(0, 7);
-    await refreshLedger();
+    const category = $("category-filter").value;
+    if (category && (rows[0].flowType !== "支出" || rows[0].industryType !== category)) $("category-filter").value = "";
+    await readSettings();
+    await Daily.selectDay(Daily.day ? rows[0].day : "");
     const skipped = rows.length - count;
     say(`已保存 ${count} 笔流水${skipped ? `，跳过 ${skipped} 笔重复记录` : ""}。`);
   } finally {
@@ -746,6 +769,7 @@ bind("confirm-delete", async () => {
     await request("delete", { id: deleteEntry.id });
     $("delete-dialog").close();
     if ($("review-dialog").open) $("review-dialog").close();
+    await readSettings();
     await refreshLedger();
     say("已删除这笔流水。");
   } finally {
@@ -832,7 +856,7 @@ async function refreshStatistics() {
       $("month").value = $("stats-month").value;
       $("stats-dialog").close();
       try {
-        await refreshLedger();
+        await Daily.selectDay("");
       } catch (error) {
         report(error);
       }
@@ -910,13 +934,13 @@ function drawTrend() {
   });
 }
 
-function dollars(value) {
-  return "$" + Number(value).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 9});
+function apiYuan(value) {
+  return "¥" + Number(value).toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 8 });
 }
 
 function estimate(low, high) {
   if (low === null) return "待确认";
-  return Number(low) === Number(high) ? dollars(low) : dollars(low) + "–" + dollars(high);
+  return apiYuan(low) === apiYuan(high) ? apiYuan(low) : apiYuan(low) + "–" + apiYuan(high);
 }
 
 function costItem(label, description, price) {
@@ -939,7 +963,7 @@ async function refreshUsage() {
   const call = ++usageRequest;
   const data = await request("usage", { month: $("cost-month").value });
   if (call !== usageRequest) return;
-  $("cost-total").textContent = estimate(data.low, data.high);
+  $("cost-total").textContent = data.count && data.count === data.unknown ? "待确认" : estimate(data.low, data.high);
   $("cost-empty").hidden = data.count > 0;
   $("cost-details").hidden = !data.rows.length;
   $("cost-groups").replaceChildren(...data.groups.map(row =>
@@ -947,6 +971,9 @@ async function refreshUsage() {
   $("cost-rows").replaceChildren(...data.rows.map(row =>
     costItem(row.kind, new Date(row.time).toLocaleString("zh-CN") + "\n" + row.usage, estimate(row.low, row.high))));
   $("cost-basis").textContent = "按 " + data.priceDate +
-    " DeepSeek 公开价格估算。高峰时段和语音优惠显示区间。实际扣费以 DeepSeek 账单为准。" +
+    " DeepSeek 官方人民币单价估算。可能的高峰时段和语音折扣以区间显示。实际扣费以 DeepSeek 账单为准。" +
     (data.unknown ? "\n" + data.unknown + " 条调用缺少用量，暂未计入合计。" : "");
 }
+
+Daily.install();
+if (window.cashbookPlatform) initialize().catch(report);

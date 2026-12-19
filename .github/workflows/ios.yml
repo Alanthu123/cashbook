@@ -1,0 +1,35 @@
+name: Cashbook iOS
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Build and launch the app twice on an iPhone simulator
+        run: |
+          xcodebuild -version
+          node --version
+          bash ios/build.sh --test
+      - name: Simulator screenshots with synthetic entries
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cashbook-simulator
+          if-no-files-found: ignore
+          path: ios/build/screens/*.png
+          retention-days: 5
+      - name: Unsigned iPhone build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cashbook-iphone
+          path: ios/build/*-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 5

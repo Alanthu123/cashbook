@@ -48,7 +48,7 @@ $classes = (New-Item -ItemType Directory (Join-Path $stage 'classes')).FullName
 $generated = (New-Item -ItemType Directory (Join-Path $stage 'generated')).FullName
 $logoDir = (New-Item -ItemType Directory (Join-Path $assets 'drawable-nodpi')).FullName
 Copy-Item -Path "$PSScriptRoot/app/res/*" -Destination $assets -Recurse
-Copy-Item -LiteralPath "$PSScriptRoot/../public/logo.png" -Destination "$logoDir/cashbook_logo.png"
+Copy-Item -LiteralPath "$PSScriptRoot/../mobile/android-icon.png" -Destination "$logoDir/cashbook_logo.png"
 $webAssets = (New-Item -ItemType Directory (Join-Path $stage 'assets')).FullName
 Copy-Item -Path "$PSScriptRoot/app/assets/*" -Destination $webAssets
 Copy-Item -LiteralPath "$PSScriptRoot/../public/logo.png" -Destination "$webAssets/logo.png"
@@ -71,6 +71,7 @@ try {
     Invoke-BuildTool $aapt @('compile', '--dir', $assets, '-o', $resources)
     Invoke-BuildTool $aapt @('link', '-o', $unsigned, '-I', $androidJar, '-A', $webAssets,
         '--manifest', "$PSScriptRoot/app/AndroidManifest.xml", '--java', $generated,
+        '--custom-package', 'io.github.alanthu123.cashbook',
         '--min-sdk-version', $versions.minSdk, '--target-sdk-version', $versions.targetSdk,
         '--version-code', $versions.versionCode, '--version-name', $versions.versionName, $resources)
     $javaSources = @(Get-ChildItem -Path "$PSScriptRoot/app/src", $generated -Recurse -File -Filter '*.java' |

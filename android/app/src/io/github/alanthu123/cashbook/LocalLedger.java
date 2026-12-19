@@ -22,7 +22,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 final class LocalLedger extends SQLiteOpenHelper {
-    private static final int DATABASE_VERSION = 3;
+    private static final int DATABASE_VERSION = 4;
     private static final int PAGE_SIZE = 100;
 
     interface ExchangeRates {
@@ -49,6 +49,16 @@ final class LocalLedger extends SQLiteOpenHelper {
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         if (oldVersion < 2 && newVersion >= 2) createUsage(db);
         if (oldVersion < 3 && newVersion >= 3) createCategories(db);
+        if (oldVersion >= 2 && oldVersion < 4 && newVersion >= 4) {
+            // Reprice v2/v3 rows using the equivalent per-unit RMB tariffs, preserving absent usage.
+            db.execSQL("ALTER TABLE api_usage RENAME TO usage_usd");
+            db.execSQL("DROP INDEX IF EXISTS api_usage_by_time");
+            createUsage(db);
+            String factor = " * (CASE WHEN kind = '语音转写' THEN 0.39 / 0.058 ELSE 1.0 / 0.15 END)";
+            db.execSQL("INSERT INTO api_usage SELECT id, at_ms, kind, units, ROUND(low_usd" + factor +
+                    ", 12), ROUND(high_usd" + factor + ", 12) FROM usage_usd");
+            db.execSQL("DROP TABLE usage_usd");
+        }
     }
 
     private static void createCategories(SQLiteDatabase db) {
@@ -80,7 +90,7 @@ final class LocalLedger extends SQLiteOpenHelper {
 
     private static void createUsage(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE api_usage (id INTEGER PRIMARY KEY, at_ms INTEGER NOT NULL, kind TEXT NOT NULL, " +
-                "units TEXT NOT NULL, low_usd TEXT, high_usd TEXT)");
+                "units TEXT NOT NULL, low_cny TEXT, high_cny TEXT)");
         db.execSQL("CREATE INDEX api_usage_by_time ON api_usage(at_ms DESC)");
     }
 
@@ -90,8 +100,8 @@ final class LocalLedger extends SQLiteOpenHelper {
         row.put("kind", event.kind);
         row.put("units", event.usage);
         if (event.low != null) {
-            row.put("low_usd", event.low.toPlainString());
-            row.put("high_usd", event.high.toPlainString());
+            row.put("low_cny", event.low.toPlainString());
+            row.put("high_cny", event.high.toPlainString());
         }
         getWritableDatabase().insertOrThrow("api_usage", null, row);
     }
@@ -146,7 +156,14 @@ final class LocalLedger extends SQLiteOpenHelper {
         }
     }
 
-    JSONObject list(String month, int page, String category) throws Exception {
+    JSONObject overview() throws Exception {
+        try (Cursor cursor = getReadableDatabase().rawQuery("SELECT COUNT(*), MAX(day) FROM flows", null)) {
+            cursor.moveToFirst();
+            return new JSONObject().put("total", cursor.getLong(0)).put("latest", cursor.getString(1));
+        }
+    }
+
+    JSONObject list(String month, int page, String category, String day) throws Exception {
         YearMonth selected = YearMonth.parse(month);
         String[] bounds = {selected.atDay(1).toString(), selected.plusMonths(1).atDay(1).toString()};
         String range = "day >= ? AND day < ?";
@@ -159,17 +176,33 @@ final class LocalLedger extends SQLiteOpenHelper {
         long out = 0;
         long in = 0;
         long count = 0;
-        try (Cursor cursor = db.rawQuery("SELECT kind, SUM(cny_cents), COUNT(*) FROM flows WHERE " + range + " GROUP BY kind", bounds)) {
+        // Compute complete, filtered days before pagination. A day may span several pages.
+        JSONArray days = new JSONArray();
+        long dayCount = 0;
+        try (Cursor cursor = db.rawQuery("SELECT day, " +
+                "SUM(CASE WHEN kind = '支出' THEN cny_cents ELSE 0 END), " +
+                "SUM(CASE WHEN kind = '收入' THEN cny_cents ELSE 0 END), COUNT(*) " +
+                "FROM flows WHERE " + range + " GROUP BY day ORDER BY day DESC", bounds)) {
             while (cursor.moveToNext()) {
-                if ("支出".equals(cursor.getString(0))) out = cursor.getLong(1);
-                if ("收入".equals(cursor.getString(0))) in = cursor.getLong(1);
-                count += cursor.getLong(2);
+                days.put(new JSONObject().put("day", cursor.getString(0)).put("outCents", cursor.getLong(1))
+                        .put("inCents", cursor.getLong(2)).put("count", cursor.getLong(3)));
+                out = Math.addExact(out, cursor.getLong(1));
+                in = Math.addExact(in, cursor.getLong(2));
+                count += cursor.getLong(3);
+                if (day.equals(cursor.getString(0))) dayCount = cursor.getLong(3);
             }
+        }
+        if (!day.isEmpty()) {
+            if (!YearMonth.from(LocalDate.parse(day)).equals(selected)) throw new IllegalArgumentException("请选择当月日期");
+            range += " AND day = ?";
+            bounds = java.util.Arrays.copyOf(bounds, bounds.length + 1);
+            bounds[bounds.length - 1] = day;
         }
         int offset = Math.max(0, Math.min(1000000, page)) * PAGE_SIZE;
         JSONArray rows = queryRows(range, bounds, PAGE_SIZE + " OFFSET " + offset);
-        return new JSONObject().put("rows", rows).put("count", count)
-                .put("more", count > offset + rows.length()).put("outCents", out).put("inCents", in);
+        return new JSONObject().put("rows", rows).put("count", count).put("days", days)
+                .put("more", (day.isEmpty() ? count : dayCount) > offset + rows.length())
+                .put("outCents", out).put("inCents", in);
     }
 
     JSONObject monthStats(String month) throws Exception {

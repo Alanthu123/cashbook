@@ -119,7 +119,7 @@ public final class MainActivity extends Activity {
             Uri url = request.getUrl();
             String path = url.getPath();
             if (!"https".equals(url.getScheme()) || !"appassets.androidplatform.net".equals(url.getHost()) ||
-                    path == null || !path.matches("/assets/(index\\.html|app\\.js|app\\.css|logo\\.png)")) {
+                    path == null || !path.matches("/assets/(index\\.html|app\\.js|daily\\.js|app\\.css|logo\\.png)")) {
                 return unavailable();
             }
             String name = path.substring("/assets/".length());
@@ -181,7 +181,7 @@ public final class MainActivity extends Activity {
                     return;
                 case "pricing":
                     startActivity(new Intent(Intent.ACTION_VIEW,
-                            Uri.parse("https://api-docs.deepseek.com/quick_start/pricing/")));
+                            Uri.parse("https://api-docs.deepseek.com/zh-cn/quick_start/pricing/")));
                     reply(id, true);
                     return;
                 case "pickPhotos":
@@ -216,7 +216,7 @@ public final class MainActivity extends Activity {
     private Object action(String action, JSONObject args) throws Exception {
         switch (action) {
             case "settings":
-                return new JSONObject().put("apiKey", vault.hasKey()).put("legacy", hasLegacyAddress())
+                return ledger.overview().put("apiKey", vault.hasKey()).put("legacy", hasLegacyAddress())
                         .put("version", packageInfo().versionName).put("categories", new JSONArray(ledger.expenseCategories()));
             case "saveKey":
                 vault.save(args.getString("value"));
@@ -225,7 +225,8 @@ public final class MainActivity extends Activity {
                 vault.clear();
                 return true;
             case "list":
-                return ledger.list(args.getString("month"), args.optInt("page", 0), args.optString("category"));
+                return ledger.list(args.getString("month"), args.optInt("page", 0), args.optString("category"),
+                        args.optString("day"));
             case "statistics":
                 return ledger.monthStats(args.getString("month"));
             case "addCategory":
@@ -404,7 +405,8 @@ public final class MainActivity extends Activity {
                 return true;
             }
             try (InputStream in = getContentResolver().openInputStream(file)) {
-                return ledger.restore(DeepSeekLocal.read(in, BACKUP_LIMIT));
+                int added = ledger.restore(DeepSeekLocal.read(in, BACKUP_LIMIT));
+                return ledger.overview().put("added", added);
             }
         });
     }

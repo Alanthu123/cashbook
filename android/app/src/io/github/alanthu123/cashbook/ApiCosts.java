@@ -9,7 +9,8 @@ import java.time.ZonedDateTime;
 import org.json.JSONObject;
 
 final class ApiCosts {
-    static final String PRICE_DATE = "2026-12-01";
+    // RMB list prices, https://api-docs.deepseek.com/zh-cn/quick_start/pricing/
+    static final String PRICE_DATE = "2026-12-19";
     final String kind;
     final String usage;
     final BigDecimal low;
@@ -34,25 +35,25 @@ final class ApiCosts {
         long hit = Math.min(prompt, Math.max(0, usage.optLong("prompt_cache_hit_tokens", fallbackHit)));
         long miss = Math.max(0, usage.optLong("prompt_cache_miss_tokens", prompt - hit));
         long output = Math.max(0, usage.optLong("completion_tokens"));
-        BigDecimal low = bill("0.003", hit, 1000000).add(bill("0.15", miss, 1000000)).add(bill("0.6", output, 1000000));
+        BigDecimal low = bill("0.02", hit, 1000000).add(bill("1", miss, 1000000)).add(bill("4", output, 1000000));
         BigDecimal high = possiblyPeak(time) ? low.multiply(BigDecimal.valueOf(2)) : low;
         return new ApiCosts(kind, "缓存命中 " + hit + " · 未命中 " + miss + " · 输出 " + output + " token", low, high, time);
     }
 
     static ApiCosts asr(long milliseconds, Instant time) {
         long seconds = Math.max(0, (milliseconds + 999) / 1000);
-        return new ApiCosts("语音转写", seconds + " 秒", bill("0.058", seconds, 3600),
-                bill("0.116", seconds, 3600), time);
+        return new ApiCosts("语音转写", seconds + " 秒", bill("0.39", seconds, 3600),
+                bill("0.78", seconds, 3600), time);
     }
 
     static ApiCosts tts(String text, Instant time) {
         long characters = text.codePoints().map(cp -> Character.UnicodeScript.of(cp) == Character.UnicodeScript.HAN ? 2 : 1).sum();
-        return new ApiCosts("语音朗读", characters + " 计费字符", bill("0.225", characters, 10000),
-                bill("0.45", characters, 10000), time);
+        return new ApiCosts("语音朗读", characters + " 计费字符", bill("1.5", characters, 10000),
+                bill("3", characters, 10000), time);
     }
 
     static ApiCosts fetch(Instant time) {
-        BigDecimal amount = new BigDecimal("0.00075");
+        BigDecimal amount = new BigDecimal("0.005");
         return new ApiCosts("汇率查询", "1 次网页读取", amount, amount, time);
     }
 

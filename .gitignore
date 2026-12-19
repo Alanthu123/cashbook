@@ -7,6 +7,16 @@ data
 .cache
 dist
 /android/build/
+/ios/Web/
+/ios/build/
+**/xcuserdata/
+*.p12
+*.jks
+*.ipa
+*.apk
+*.mobileprovision
+*.dpapi
+Cashbook-*.json
 
 # Node dependencies
 node_modules
