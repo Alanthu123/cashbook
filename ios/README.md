@@ -1,6 +1,6 @@
 # Cashbook · 随手账本 iPhone 版
 
-[Safari 打开主屏幕版](https://alanthu123.github.io/cashbook/) · [1.3 安装文件](https://github.com/Alanthu123/cashbook/releases/tag/mobile-v1.3) · [项目与更新历史](../README.md)
+[Safari 打开主屏幕版](https://alanthu123.github.io/cashbook/) · [1.3.1 安装文件](https://github.com/Alanthu123/cashbook/releases/tag/mobile-v1.3.1) · [项目与更新历史](../README.md)
 
 ## 推荐安装方式
 
@@ -11,17 +11,55 @@
 
 主屏幕版是可离线使用的网页应用，安装不需要证书。标签页与桌面应用可能分别保存数据，建议固定使用桌面入口。如果已在 Safari 标签页记账，请先从那里导出，再在桌面版导入。更新时可在联网状态下关闭旧页面和桌面应用，再从图标打开。无需删除应用或清除网站数据。
 
+## 配置截图记账
+
+以 iPhone 15 Pro、iOS 18.2 为例。已经安装 1.3 的用户请联网打开原来的桌面图标，等几秒，完全关闭后再打开。「设置」底部显示 **1.3.1** 即已更新。不要为了更新删除图标或清除网站数据。先确认能看到原账本，再配置快捷指令。
+
+在首页点「配置操作按钮」，或进「设置 → 截图记账」。面板上方显示你正在用的版本。可先看说明、配置和测试，只有正式发送识别时才需要密钥。
+
+| 主屏幕版配置 | 本机测试 | 记账成功 |
+| :--: | :--: | :--: |
+| <img src="../docs/mobile/shortcut-guide.png" width="240" alt="主屏幕版先截屏再拷贝至剪贴板"> | <img src="../docs/mobile/shortcut-test.png" width="240" alt="测试窗口收到一张模拟图片，没有上传或入账"> | <img src="../docs/mobile/shortcut-posted.png" width="240" alt="已记支出 18.50 元，点顶部提示可以修改"> |
+
+图中为测试图片和虚构流水。iOS 负责截屏，Cashbook 接收用户主动传入的图片。普通打开应用不会截屏或读取剪贴板。
+
+### 第一步　新建「随手记账」
+
+打开苹果「快捷指令」App，点右上角的「+」。先搜索「截屏」或「截取屏幕快照」（Take Screenshot），再按版本添加第二个操作。第二步的输入要选上一步输出的截图。将这条指令命名为「随手记账」。
+
+| 你在 Cashbook 设置里看到的版本 | 两个操作的顺序 | 按键后如何使用 |
+| --- | --- | --- |
+| 1.3.1 · 主屏幕版 | **截屏 → 拷贝至剪贴板**。第二步搜索「剪贴板」，建议展开选项并启用「仅本机」，设置短过期时间 | 回到存有账本的桌面图标，点「粘贴截图记账」。按提示允许粘贴。若无法读取，在虚线框内长按并选「粘贴」 |
+| 1.3.1 · iOS | **截屏 → 用 Cashbook 记账**。在第二步搜索 Cashbook。需要已签名安装并打开过原生版 | 系统打开应用，传入一张截图并开始识别。首次按系统提示授权，无需粘贴 |
+
+不要先打开 Cashbook 再截屏。无需添加「存储到相簿」、联网操作、脚本或密钥。主屏幕版不会在快捷指令中注册原生操作。不要通过「打开 URL」另开 Safari 账本。主屏幕版在关闭或刷新后需要重新填密钥，建议先完成这一步再截屏，以免拷贝密钥覆盖图片。截图可能保留在系统剪贴板中，使用后请清除或替换。
+
+### 第二步　绑定操作按钮或轻点背面
+
+- **操作按钮**　前往 iPhone「设置 → 操作按钮」，轻扫到「快捷指令」，点「选取快捷指令」，选择「随手记账」。以后在已解锁的交易详情页长按操作按钮。
+- **轻点背面**　前往「设置 → 辅助功能 → 触控 → 轻点背面」，选「轻点两下」或「轻点三下」，下滑选取「随手记账」。选的是新建的整条指令，单独选择「截屏」只会拍下画面。
+
+### 第三步　测试并开启
+
+1. 在 Cashbook 的配置面板点「测试快捷指令 · 不上传」，保持窗口打开，按刚绑定的按键。主屏幕版再点「粘贴截图 · 仅测试」。看到「已收到一张截图」即可。测试只在本机解码图片，不调用 API、不记账、不计费。
+2. 点「返回配置」，填写自己的 DeepSeek 密钥，阅读提示后点「同意并开启」。图片和分类将由设备直接发送至 DeepSeek。不要在密码、验证码、聊天或不宜分享的页面触发。受保护的页面请改用手动记账。
+3. 在一笔已完成的交易详情页触发。明确的单笔人民币收支自动入账，外币未见人民币实付、多笔、缺项或疑似重复的记录先进入「待核对」。对照原记录后可忽略草稿，确为不同交易时再选「仍要新增」。未选中的流水会继续保留。
+4. 识别时点顶部提示可取消入账，已经发出的请求仍可能计费。入账后提示默认显示 5 秒，也可改为 3 秒。点击金额可编辑，提示消失后仍可点流水修改。提示只在应用里显示，未使用系统灵动岛。原生版在编辑中收到另一张截图会放弃该截图，保留当前编辑。
+5. 随时可在配置面板关闭截图记账。要让按键停止截屏，请同时在系统中取消绑定。关闭 Cashbook 的功能不改变 iOS 快捷指令本身。
+
+[苹果操作按钮设置](https://support.apple.com/zh-cn/guide/shortcuts/apdfea15680b/ios) · [苹果轻点背面设置](https://support.apple.com/zh-cn/111772) · [WebKit 粘贴权限说明](https://webkit.org/blog/10855/async-clipboard-api/)
+
 ## 本机数据和智能记账
 
 - 主屏幕版使用 IndexedDB 存储账本，Service Worker 缓存静态应用文件。普通手动记账和查看日历可离线完成，密钥只在本次打开期间保留。
 - 「设置 → 导出 JSON」可通过系统分享菜单存储到「文件」，也可在下载列表中查看。JSON 仅含已入账流水和随流水保存的汇率、分类等信息。请定期备份，清除网站数据或移除主屏幕应用可能导致本机账本丢失。
 - Android、iPhone 主屏幕版和 iOS 原生版各自保存数据，不会自动同步。导入会跳过相同 ID 或相同来源的流水，不能用来覆盖对端已经修改的同一笔。
 - 图片、语音和文字整理需要自己的 [DeepSeek 密钥](https://platform.deepseek.com/api_keys) 和网络。使用时，所选内容与相关草稿或分类直接发送至官方接口。费用按人民币估算。AI 输出可能有误，保存前请核对金额、日期、收支方向和币种。
-- 红色为待填写或修正，橙色为待核对。点「定位」可跳转。缺失的金额需手填。iPhone 可以从相册选已保存的截图进行识别，跨应用快捷截屏功能仅提供给 Android。
+- 红色为待填写或修正，橙色为待核对。点「定位」可跳转。缺失的金额需手填。从相册导入多张图片时请使用「图片导入」。截图记账每次只处理一张。
 
 ## iOS 原生应用
 
-[Cashbook-iOS-1.3-unsigned.ipa](https://github.com/Alanthu123/cashbook/releases/download/mobile-v1.3/Cashbook-iOS-1.3-unsigned.ipa) 为 iOS 16 及以上的 arm64 设备构建，**未签名，无法在 Safari 中直接安装**。原生应用用 Swift 和 WKWebView 加载随包提供的界面。账本通过加保护的文件原子写入，密钥保存在仅当前设备解锁时可用的钥匙串中，语音和文件选择由系统处理。
+[Cashbook-iOS-1.3.1-unsigned.ipa](https://github.com/Alanthu123/cashbook/releases/download/mobile-v1.3.1/Cashbook-iOS-1.3.1-unsigned.ipa) 为 iOS 16 及以上的 arm64 设备构建，**未签名，无法在 Safari 中直接安装**。原生应用用 Swift 和 WKWebView 加载随包提供的界面。账本通过加保护的文件原子写入，密钥保存在仅当前设备解锁时可用的钥匙串中，语音和文件选择由系统处理。
 
 若使用 Mac 和 Xcode 安装，先在仓库根目录运行以下命令。
 
@@ -30,18 +68,18 @@ node mobile/build.mjs --ios
 open ios/Cashbook.xcodeproj
 ```
 
-选择 Cashbook 目标，在 Signing & Capabilities 中选自己的开发团队和可用的 Bundle Identifier，连接 iPhone 后运行。签名有效期由账号类型决定。更换签名团队、标识符或卸载应用前，请导出 JSON。请勿将开发证书、私钥或 Apple 账号密码提交到仓库。
+选择 Cashbook 目标，在 Signing & Capabilities 中选自己的开发团队和可用的 Bundle Identifier，连接 iPhone 后运行。签名有效期由账号类型决定。原生版更新应沿用相同的开发团队、应用标识符和兼容的签名配置，递增构建号。更换签名团队、标识符或卸载应用前，请导出 JSON。安卓签名无法用于 iOS。请勿将开发证书、私钥或 Apple 账号密码提交到仓库。
 
 ## 构建与测试
 
 主屏幕版构建只用 Node.js 内置模块。推荐 Node.js 22 或更新版本。
 
 ```bash
-node --test mobile/test.mjs
+node --test mobile/test.mjs mobile/receipts.test.mjs
 node mobile/build.mjs
 ```
 
-将 `mobile/dist/` 内的静态文件部署到 HTTPS 站点，或在本机用 localhost 预览。不要发布仓库根目录、私有备份或构建凭据。主屏幕版和 iOS 原生版都复用 [Android 的共享界面](../android/app/assets)。构建脚本会移除仅 Android 可用的截图入口。
+将 `mobile/dist/` 内的静态文件部署到 HTTPS 站点，或在本机用 localhost 预览。不要发布仓库根目录、私有备份或构建凭据。主屏幕版和 iOS 原生版都复用 [Android 的共享界面](../android/app/assets)。构建时复用待核对界面，并换成 iPhone 的配置说明。原生版通过 App Intents 交接单张截图，等待应用就绪时最多保留 20 秒。应用不把原图写入账本、URL 或备份。
 
 macOS 上还可以通过以下命令构建设备 IPA，并在安装了 iOS 模拟器的 Xcode 环境中执行两次启动检查。
 
@@ -49,6 +87,6 @@ macOS 上还可以通过以下命令构建设备 IPA，并在安装了 iOS 模�
 bash ios/build.sh --test
 ```
 
-也可以在 [Cashbook iOS 工作流](https://github.com/Alanthu123/cashbook/actions/workflows/ios.yml) 手动构建。自动检查包括虚构流水的月、日汇总，表单缺项提示，应用重新启动后的数据、钥匙串读写和日历界面。调试数据仅在显式启用测试参数的模拟器调试构建中使用。
+也可以在 [Cashbook iOS 工作流](https://github.com/Alanthu123/cashbook/actions/workflows/ios.yml) 手动构建。自动检查包括虚构流水的月、日汇总，表单缺项提示，应用重新启动后的数据、钥匙串读写和日历界面。另检查快捷操作元数据、未授权路径、模拟图片传递、编辑保护、自动入账、点按修改及重复草稿持久化。调试数据仅在显式启用测试参数的模拟器调试构建中使用。模拟器直接调用应用意图，不模拟实体键或真实支付软件。
 
-[1.3 构建及模拟器检查](https://github.com/Alanthu123/cashbook/actions/runs/50486785801) · [Apple 的主屏幕网页应用说明](https://support.apple.com/zh-cn/guide/iphone/iph42ab2f3a7/ios)
+[1.3.1 构建及模拟器检查](https://github.com/Alanthu123/cashbook/actions/runs/50499933849) · [1.3 构建及模拟器检查](https://github.com/Alanthu123/cashbook/actions/runs/50486785801) · [Apple 的主屏幕网页应用说明](https://support.apple.com/zh-cn/guide/iphone/iph42ab2f3a7/ios)

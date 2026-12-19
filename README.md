@@ -3,15 +3,17 @@
   <h1>Cashbook · 随手账本</h1>
   <p>让每笔收支留在自己的手机上。打开日历，看看今天花了多少。</p>
   <p>
-    <a href="https://github.com/Alanthu123/cashbook/releases/download/mobile-v1.3/Cashbook-Android-1.3.apk"><strong>下载 Android 1.3</strong></a>
+    <a href="https://github.com/Alanthu123/cashbook/releases/download/mobile-v1.3.1/Cashbook-Android-1.3.1.apk"><strong>下载 Android 1.3.1</strong></a>
     &nbsp; · &nbsp;
-    <a href="https://alanthu123.github.io/cashbook/"><strong>iPhone 打开主屏幕版</strong></a>
+    <a href="https://alanthu123.github.io/cashbook/"><strong>iPhone 打开主屏幕版 1.3.1</strong></a>
     &nbsp; · &nbsp;
-    <a href="https://github.com/Alanthu123/cashbook/releases/tag/mobile-v1.3">全部安装文件</a>
+    <a href="https://github.com/Alanthu123/cashbook/releases/tag/mobile-v1.3.1">全部安装文件</a>
   </p>
 </div>
 
-> **从 Android 1.2 迁移？先保留旧版。** 安装 1.3 后，打开深绿色底、白色图案的 Cashbook，点首页「导入备份」选择旧 JSON。核对总笔数和金额后，再决定是否移除旧版。[查看迁移步骤](#迁移与备份)
+> **1.3.1 已发布**　iPhone 新增操作按钮和轻点背面记账，首页有配置图解与本机测试。[查看 iPhone 配置](ios/README.md#配置截图记账)
+>
+> **Android 1.3** 可直接安装更新，无需卸载或重复导入。仍在用 1.2 请保留旧版，先备份再迁移。[查看升级步骤](#迁移与备份)
 
 | 每天花了多少 | 哪天支出最多 | 哪些信息需要核对 |
 | :--: | :--: | :--: |
@@ -22,14 +24,14 @@
 ## 选择安装方式
 
 <p align="center">
-  <img src="docs/mobile/install.png" width="740" alt="用手机相机扫码，左侧下载 Android 1.3 APK，右侧用 Safari 打开 iPhone 主屏幕版">
+  <img src="docs/mobile/install.png" width="740" alt="用手机相机扫码，左侧下载 Android 1.3.1 APK，右侧用 Safari 打开 iPhone 主屏幕版">
 </p>
 
 | 设备 | 安装 | 数据和密钥 |
 | --- | --- | --- |
-| Android 8.0 及以上 | [下载签名 APK](https://github.com/Alanthu123/cashbook/releases/download/mobile-v1.3/Cashbook-Android-1.3.apk)。截图记账需要 Android 11 及以上 | 账本存入手机 SQLite，密钥使用 Android Keystore 加密 |
+| Android 8.0 及以上 | [下载签名 APK](https://github.com/Alanthu123/cashbook/releases/download/mobile-v1.3.1/Cashbook-Android-1.3.1.apk)。截图记账需要 Android 11 及以上 | 账本存入手机 SQLite，密钥使用 Android Keystore 加密 |
 | iPhone 日常使用 | 在 Safari [打开 Cashbook](https://alanthu123.github.io/cashbook/)，点「分享 → 添加到主屏幕」，从桌面图标启动 | 账本保存在当前应用的本机存储中，密钥仅在本次打开期间有效 |
-| iOS 16 及以上原生版 | [下载未签名 IPA](https://github.com/Alanthu123/cashbook/releases/download/mobile-v1.3/Cashbook-iOS-1.3-unsigned.ipa)。需先完成 Apple 开发签名，无法点链接直接安装 | 本机账本受 iOS 文件保护，密钥保存在钥匙串 |
+| iOS 16 及以上原生版 | [下载未签名 IPA](https://github.com/Alanthu123/cashbook/releases/download/mobile-v1.3.1/Cashbook-iOS-1.3.1-unsigned.ipa)。需先完成 Apple 开发签名，无法点链接直接安装 | 本机账本受 iOS 文件保护，密钥保存在钥匙串 |
 
 第一次用 iPhone，请联网打开桌面版，等「设置」里显示「离线记账已就绪」再导入备份。Safari 标签页和桌面应用可能分别保存账本。手动记账、查账和分类统计都可以离线使用，无需注册或搭建服务器。
 
@@ -41,6 +43,19 @@
 - **按日查账**　「流水」按日期分组，点日期可折叠。日历格显示当天支出，点日期看完整金额、收入和明细。「不计收支」保留在流水中，不计入收入或支出。单日超过一页时，日小计仍按全部记录计算。
 - **改账和统计**　点流水可修改，左滑可编辑或删除，删除前有二次确认。进入「统计」切换折线图和柱状图，点支出分类可筛选流水，也可添加新分类。
 - **外币与实付**　若账单明确显示实际结算的人民币金额，优先采用该金额。仅有外币时，可按交易日查询历史汇率，或手填汇率后核对折算金额。
+
+## iPhone 截图记账
+
+在首页点「配置操作按钮」，也可以从「设置 → 截图记账」进入。先看面板上方的版本标记，再到苹果「快捷指令」新建一条名为「随手记账」的指令。
+
+| 版本 | 按顺序添加两个操作 | 在付款或收款详情页触发后 |
+| --- | --- | --- |
+| 主屏幕版 | 截屏 → 拷贝至剪贴板 | 打开存有原账本的桌面图标，点「粘贴截图记账」。系统询问时允许粘贴 |
+| 已签名安装的原生版 | 截屏 → 用 Cashbook 记账 | 系统将单张截图传给 Cashbook 并打开应用，无需粘贴 |
+
+在 iPhone「设置 → 操作按钮」轻扫到「快捷指令」，选「随手记账」。也可以在「设置 → 辅助功能 → 触控 → 轻点背面」绑定。先在应用中点「测试快捷指令 · 不上传」，确认能收到截图，再设置密钥并开启。主屏幕版请将剪贴板设为仅本机并缩短有效期，避免使用「打开 URL」切换到另一份账本。
+
+明确的单笔人民币收支自动入账。点顶部金额提示可修改，提示可选 3 秒或 5 秒。存疑、重复、多笔或需要换汇的草稿留在「待核对」。提示只在 Cashbook 内显示。[查看图解、授权和常见问题](ios/README.md#配置截图记账)
 
 ## Android 截图记账
 
@@ -56,6 +71,10 @@
 
 ## 迁移与备份
 
+**同一版本系列升级**　Android 1.3 起，下载同签名的新版正式 APK，选「更新」。iPhone 主屏幕版联网从原图标打开一次，完全关闭后再打开，在「设置」里核对版本号。无需卸载、删除图标或清除数据。建议升级前导出 JSON 备份。
+
+**旧签名、换机或跨平台迁移**
+
 1. 在旧版「设置 → 导出 JSON」保存完整账本。已有最新备份可直接使用。
 2. Android 1.3 启用新的应用 ID 和签名，与旧版同名并存。系统无法用新签名覆盖旧包。iPhone 请先从桌面图标打开应用。
 3. 空账本点首页「导入备份」，已有账本点「设置 → 导入 JSON」。导入合并新流水，跳过相同 ID 或相同来源的记录，保留原有流水。
@@ -67,13 +86,22 @@
 
 手动输入、日历和统计在本机处理。使用智能功能时，应用按需把所选图片、语音、对话草稿和分类发给 DeepSeek。历史汇率查询通过 DeepSeek Fetch 读取 Frankfurter 的币种和日期报价。
 
-截图功能默认关闭。启用后，每次主动触发只请求一次屏幕截图，不持续监视、不读取控件树、不代替用户点击。Cashbook 不保存截图原图，只保存结构化流水、待核对信息和用于去重的摘要。截图可能包含姓名、余额和订单号，**触发前请确认画面适合发送**。请避开密码、验证码和聊天页面。受系统保护的页面请改用手动记账。已发出的请求即使取消入账也可能产生费用。
+截图功能默认关闭。Android 在主动触发时请求一次截屏。iPhone 由系统快捷指令先截屏，主屏幕版仅在用户粘贴或选图后接收。关闭应用内功能后，还可在 iOS 设置解除按键绑定。Cashbook 不保存截图原图，只保存结构化流水、待核对信息和用于去重的摘要。截图可能包含姓名、余额和订单号，**触发前请确认画面适合发送**。请避开密码、验证码和聊天页面。受系统保护的页面请改用手动记账。已发出的请求即使取消入账也可能产生费用。
 
 「设置 → API 费用」按月展示本机用量、分类费用和最近 20 次调用。1.3 采用 [DeepSeek 官方人民币单价](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) 估算，高峰时段或语音优惠可能显示区间。未返回用量的请求单独提示。余额沿用账户结算币种，实际扣款以服务商账单为准。AI 可能识别错误，建议定期对账。
 
 ## 版本沿革
 
 本项目从 [dingdangdog/cashbook](https://github.com/dingdangdog/cashbook) 分支发展而来。早期工作围绕自建网页账本展开，后来将存储、记账和识别移到手机。现在的移动端有独立版本号，手机使用不依赖原服务。原项目的服务端代码和 [MIT 许可](LICENSE) 仍保留。
+
+### 1.3.1　iPhone 快捷指令与安卓覆盖升级　2026-12-19
+
+- iPhone 加入操作按钮、轻点背面配置说明与本机截图测试。原生版接收「用 Cashbook 记账」图片输入，主屏幕版支持粘贴和单图选择。只有开启后才会发送识别请求。
+- 对照实付金额、日期和交易状态，结合截图摘要、同日同方向同金额及已有草稿检查重复。提供可点击的金额提示、取消入账、逐条核对与重启恢复。
+- 修复 WebKit 在编辑后第一次点「已核对」偶尔失效的问题。更新离线缓存时保留正在填写的内容。
+- 新增安卓协作发布流程。合作者从主分支发起构建，所有者批准后统一签名。GitHub 生成的正式包已在模拟器上验证从 1.3 覆盖安装并保留测试流水和密钥状态。
+
+[1.3.1 安装与校验](https://github.com/Alanthu123/cashbook/releases/tag/mobile-v1.3.1) · [Android 签名记录](https://github.com/Alanthu123/cashbook/actions/runs/50498253790) · [iPhone 构建及模拟器检查](https://github.com/Alanthu123/cashbook/actions/runs/50499933849)
 
 ### 1.3　每日收支、快捷记账与 iPhone　2026-12-19
 
@@ -112,8 +140,12 @@
 
 ## 开发与验证
 
+**合作者发布安卓升级包**　更新版本名称和代码，合入主分支，从 [Android 发布工作流](https://github.com/Alanthu123/cashbook/actions/workflows/android-release.yml) 选择 `main` 和 `publish`。仓库所有者检查提交和工作流后逐次批准。正式包沿用 1.3 的应用 ID 与签名，个人重签的包无法覆盖。[完整流程与审批说明](android/README.md#合作开发与正式发布)
+
 - [Android 工程和签名说明](android/README.md) · [iOS 与主屏幕版构建说明](ios/README.md)
 - [共享手机界面](android/app/assets) · [本地账本和离线构建](mobile) · [识别提示词](shared/cashbook-prompts.json)
 - [iPhone 模拟器构建记录](https://github.com/Alanthu123/cashbook/actions/runs/50486785801) · [1.3 校验文件](https://github.com/Alanthu123/cashbook/releases/download/mobile-v1.3/SHA256SUMS.txt)
+
+1.3.1 使用虚构流水、模拟识别响应、WebKit 和 Chrome 做了快捷记账与离线升级检查。原生版使用 iPhone 15 Pro 模拟器直接调用应用意图。iOS 18.2 真机按键、粘贴弹窗及第三方支付页仍需在实际设备上验证。
 
 1.3 的验证包括安卓模拟器并存与迁移、快捷触发和核对流程、iPhone 模拟器重启、WebKit 与 Chrome 离线读写。截图验证使用虚构交易和模拟响应。荣耀实体键适配和真实模型的识别准确率仍需真机使用验证。
