@@ -1,5 +1,7 @@
+[CmdletBinding(DefaultParameterSetName = 'Signed')]
 param(
-    [Parameter(Mandatory)] [string] $KeyStore,
+    [Parameter(Mandatory, ParameterSetName = 'Signed')] [string] $KeyStore,
+    [Parameter(Mandatory, ParameterSetName = 'Unsigned')] [switch] $UnsignedOnly,
     [string] $SdkRoot = $env:ANDROID_HOME,
     [string] $JavaHome = $env:JAVA_HOME,
     [string] $VersionFile = (Join-Path $PSScriptRoot 'version.properties'),
@@ -12,7 +14,7 @@ if (-not $SdkRoot -or -not $JavaHome) {
 }
 $SdkRoot = (Resolve-Path -LiteralPath $SdkRoot).Path
 $JavaHome = (Resolve-Path -LiteralPath $JavaHome).Path
-$KeyStore = (Resolve-Path -LiteralPath $KeyStore).Path
+if (-not $UnsignedOnly) { $KeyStore = (Resolve-Path -LiteralPath $KeyStore).Path }
 $versions = ConvertFrom-StringData (Get-Content -Raw -LiteralPath $VersionFile)
 [xml] $manifest = Get-Content -Raw -LiteralPath "$PSScriptRoot/app/AndroidManifest.xml"
 if ($manifest.manifest.package -ne $versions.applicationId) {
@@ -53,11 +55,14 @@ $webAssets = (New-Item -ItemType Directory (Join-Path $stage 'assets')).FullName
 Copy-Item -Path "$PSScriptRoot/app/assets/*" -Destination $webAssets
 Copy-Item -LiteralPath "$PSScriptRoot/../public/logo.png" -Destination "$webAssets/logo.png"
 Copy-Item -LiteralPath "$PSScriptRoot/../shared/cashbook-prompts.json" -Destination $webAssets
-if (-not $Output) { $Output = Join-Path $buildRoot "Cashbook-Android-$($versions.versionName).apk" }
+if (-not $Output) {
+    $suffix = if ($UnsignedOnly) { '-unsigned' } else { '' }
+    $Output = Join-Path $buildRoot "Cashbook-Android-$($versions.versionName)$suffix.apk"
+}
 $Output = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Output)
 
 $originalJavaHome = $env:JAVA_HOME
-$temporaryPassword = -not $env:CASHBOOK_ANDROID_SIGNING_PASSWORD
+$temporaryPassword = -not $UnsignedOnly -and -not $env:CASHBOOK_ANDROID_SIGNING_PASSWORD
 try {
     if ($temporaryPassword) {
         $securePassword = Read-Host 'Android signing key password' -AsSecureString
@@ -86,6 +91,13 @@ try {
             $archive, (Join-Path $dexDir 'classes.dex'), 'classes.dex', [IO.Compression.CompressionLevel]::Optimal)
     } finally { $archive.Dispose() }
     Invoke-BuildTool $zipalign @('-P', '16', '-f', '4', $unsigned, $aligned)
+    if ($UnsignedOnly) {
+        Invoke-BuildTool $zipalign @('-c', '-P', '16', '4', $aligned)
+        New-Item -ItemType Directory -Force (Split-Path -Parent $Output) | Out-Null
+        Copy-Item -LiteralPath $aligned -Destination $Output -Force
+        Get-Item -LiteralPath $Output | Select-Object FullName, Length
+        return
+    }
     Invoke-BuildTool $signer @('sign', '--ks', $KeyStore, '--ks-key-alias', 'cashbook-android',
         '--ks-pass', 'env:CASHBOOK_ANDROID_SIGNING_PASSWORD',
         '--key-pass', 'env:CASHBOOK_ANDROID_SIGNING_PASSWORD', '--out', $signed, $aligned)
