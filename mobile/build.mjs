@@ -59,7 +59,8 @@ html = (html.slice(0, start) + dialogs + html.slice(end))
   .replace(/<!-- (?:end-)?android-quick -->/g, "")
   .replace('    <p id="home-message"', home + '    <p id="home-message"')
   .replace("快捷键与胶囊 ›", "操作按钮与快捷指令 ›");
-output("index.html", html);
+// The web output is committed to gh-pages. Trim indentation left by removed markers.
+output("index.html", native ? html : html.replace(/[ \t]+$/gm, ""));
 
 if (!native) {
   const worker = get(here, "sw.js").toString();
