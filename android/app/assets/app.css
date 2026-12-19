@@ -5,7 +5,10 @@ main { max-width: 660px; margin: 0 auto; padding: calc(6px + env(safe-area-inset
 .header, .brand, .actions, .summary-header, .summary-footer, .sheet-header, .sheet-footer, .draft-select, .progress, .ledger-header, .calendar-top, aside { display: flex; align-items: center; gap: 8px }
 .header, .summary-header, .summary-footer, .sheet-header, .draft-select, .ledger-header, .calendar-top, aside { justify-content: space-between }
 .header { margin: 2px -5px 10px -1px }
-.header .actions { gap: 0 }
+.header .actions { gap: 6px }
+.header .icon-button { gap: 4px; font-size: 13px; font-weight: 550 }
+.header .icon-button svg { width: 18px; height: 18px }
+@media (max-width: 348px) { .header .icon-button span { display: none } }
 .brand { gap: 7px }
 h1, h2, h3, p { margin: 0 }
 h1 { font-size: 21px; font-weight: 740; letter-spacing: -.7px }
@@ -128,6 +131,21 @@ input:not([type=checkbox]), select { min-width: 0; min-height: 40px; width: 100%
 .backup { margin: 0 0 14px; padding-bottom: 14px; border-bottom: 1px solid #d8e7df }
 .backup p, #key-form, #api-costs, #version { margin: 8px 0 10px }
 .backup .actions button { flex: 1; padding: 7px 3px }
+.pending-strip { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; margin: 0 0 13px; font-size: 14px; border: 0; background: #def1e7; text-align: left; padding: 13px }
+.pending-strip span:last-child { flex: none; font-weight: 500; font-size: 13px }
+.quick-box { background: #e5f2ea; padding: 14px; border-radius: 13px }
+.quick-box button { width: 100%; margin-top: 10px }
+.quick-body h3 { margin-top: 6px }
+.quick-body p, .quick-warning { font-size: 14px; line-height: 1.55; color: #3b5f50 }
+.quick-body .message.error { color: #a02f35 }
+.quick-box p, .quick-guide p { margin-top: 7px }
+.quick-guide { padding: 10px 12px; background: #fff; border-radius: 12px; font-size: 14px }
+.quick-guide summary { padding: 5px 0; color: #17513d; font-weight: 600 }
+.quick-guide button { width: 100%; margin-top: 8px }
+.quick-duration button { flex: 1; min-height: 40px }
+.quick-warning { margin-bottom: 10px; border-radius: 12px; background: #fff2dc; color: #744600; padding: 11px 12px; overflow-wrap: anywhere }
+.quick-warning button { margin-top: 5px }
+#pending-items button { text-align: left; display: grid; gap: 3px; overflow-wrap: anywhere }
 .cost-body { display: grid; gap: 12px }
 .cost-heading { display: flex; align-items: end; justify-content: space-between; gap: 8px }
 .cost-heading strong { display: block; margin-top: 4px; font-size: 20px; color: #104d39; overflow-wrap: anywhere }
@@ -156,6 +174,20 @@ audio { width: 100%; height: 38px }
 .grid .wide { grid-column: 1 / -1 }
 .details-grid { margin-top: 6px }
 .draft-select { padding-bottom: 7px }
+.draft .grid { align-items: start }
+.draft [data-state=missing]:not([type=checkbox]) { border-color: #c74745; background: #fff4f3 }
+.draft [data-state=review]:not([type=checkbox]) { border-color: #d48a20; background: #fff8e9 }
+.field-tip { font-size: 12px; line-height: 1.35; color: #546e62; overflow-wrap: anywhere }
+[data-state=missing] + .field-tip { color: #ab302f; font-weight: 550 }
+[data-state=review] + .field-tip { color: #8e5307 }
+.field-summary, .verify-fields { font-size: 13px; min-height: 38px; background: #fff4db; color: #744106; border: 1px solid #f2d397 }
+.field-summary { width: 100%; margin: 0 0 11px; text-align: left }
+.field-summary.has-errors { background: #fff1ef; border-color: #efcbc5; color: #9a302f }
+.verify-fields { width: 100%; margin-top: 10px }
+.draft.not-selected { border-style: dashed }
+.draft-select .caption { text-align: right; min-width: 0; overflow-wrap: anywhere }
+.draft-select .check { flex: none; min-height: 38px }
+.draft .guide-focus[data-state=review] { outline: 2px solid #b06c14; outline-offset: 2px }
 .quote { margin-top: 8px; font-size: 13px; color: #17513d; overflow-wrap: anywhere }
 .quote.error { color: #a02f35 }
 .plot-switch button { min-height: 36px; padding: 5px 8px; font-size: 13px }

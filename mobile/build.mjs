@@ -23,7 +23,7 @@ const scripts = ["ledger.js", "api.js", "media.js", "storage.js", "prompts.js", 
 let html = get(assets, "index.html").toString().replace('  <script src="app.js" defer></script>',
   scripts.map(file => '  <script src="' + file + '" defer></script>').join("\n"));
 
-for (const file of ["app.js", "daily.js", "app.css"]) output(file, get(assets, file));
+for (const file of ["app.js", "daily.js", "drafts.js", "app.css"]) output(file, get(assets, file));
 output("logo.png", get(root, "public/logo.png"));
 for (const file of ["ledger.js", "api.js", "media.js", "storage.js", "platform.js"]) output(file, get(here, file));
 output("prompts.js", '"use strict";\nwindow.cashbookPrompts = ' + JSON.stringify(prompts) + ";\n");
@@ -46,6 +46,7 @@ if (!native) {
 } else {
   html = html.replace("img-src 'self'", "img-src 'self' blob:");
 }
+html = html.replace(/^[ \t]*<!-- android-quick -->[\s\S]*?<!-- end-android-quick -->\n?/gm, "");
 output("index.html", html);
 
 if (!native) {

@@ -36,6 +36,14 @@ enum Smoke {
       const details = await post("settings");
       if (first) {
         if (details.total !== 0) return "Expected a fresh container";
+        id("manual").click();
+        const amount = document.querySelector('[data-field="originalMoney"]');
+        if (!amount || amount.dataset.state !== "missing" ||
+            document.querySelector('[data-field="name"]').value !== "日常支出") return "Manual field assistance";
+        amount.value = "19.50";
+        amount.dispatchEvent(new Event("input", {bubbles:true}));
+        if (!id("field-summary").hidden) return "Correction did not clear hint";
+        id("review-dialog").close();
         await post("saveKey", {value: "simulator-placeholder"});
         if (!(await post("settings")).apiKey) return "Keychain write";
         const rows = [

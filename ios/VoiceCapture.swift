@@ -46,8 +46,7 @@ final class VoiceCapture: NSObject {
             recorder = audio
             audio.isMeteringEnabled = true
             guard audio.record(forDuration: 63) else { throw BookError("录音未能启动") }
-            timer = Timer.scheduledTimer(timeInterval: 0.09, target: self, selector: #selector(tick),
-                                         userInfo: nil, repeats: true)
+            startLevelMeter()
             return true
         } catch {
             _ = cancel()
@@ -55,6 +54,12 @@ final class VoiceCapture: NSObject {
             try? session.setActive(false, options: [.notifyOthersOnDeactivation])
             throw BookError("无法录音，请检查麦克风权限")
         }
+    }
+
+    private func startLevelMeter() {
+        let meter = Timer(timeInterval: 0.09, target: self, selector: #selector(tick), userInfo: nil, repeats: true)
+        RunLoop.main.add(meter, forMode: .common)
+        timer = meter
     }
 
     @objc private func tick() {

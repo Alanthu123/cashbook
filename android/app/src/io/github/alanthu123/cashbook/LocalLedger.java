@@ -22,7 +22,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 final class LocalLedger extends SQLiteOpenHelper {
-    private static final int DATABASE_VERSION = 4;
+    private static final int DATABASE_VERSION = 5;
     private static final int PAGE_SIZE = 100;
 
     interface ExchangeRates {
@@ -43,6 +43,7 @@ final class LocalLedger extends SQLiteOpenHelper {
         db.execSQL("CREATE TABLE rates (currency TEXT NOT NULL, day TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY(currency, day))");
         createUsage(db);
         createCategories(db);
+        createReviews(db);
     }
 
     @Override
@@ -59,6 +60,13 @@ final class LocalLedger extends SQLiteOpenHelper {
                     ", 12), ROUND(high_usd" + factor + ", 12) FROM usage_usd");
             db.execSQL("DROP TABLE usage_usd");
         }
+        if (oldVersion < 5 && newVersion >= 5) createReviews(db);
+    }
+
+    private static void createReviews(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE quick_reviews (id TEXT PRIMARY KEY, reason TEXT NOT NULL, " +
+                "drafts TEXT NOT NULL, existing TEXT NOT NULL, source TEXT, created INTEGER NOT NULL)");
+        db.execSQL("CREATE INDEX flows_by_amount ON flows(day,kind,cny_cents)");
     }
 
     private static void createCategories(SQLiteDatabase db) {
@@ -229,6 +237,10 @@ final class LocalLedger extends SQLiteOpenHelper {
         return new JSONObject().put("days", selected.lengthOfMonth()).put("daily", daily).put("categories", categories);
     }
 
+    JSONObject find(String id) throws Exception {
+        return queryRows("id = ?", new String[]{id}, "1").optJSONObject(0);
+    }
+
     private JSONArray queryRows(String selection, String[] args, String limit) throws Exception {
         JSONArray rows = new JSONArray();
         try (Cursor c = getReadableDatabase().query("flows", null, selection, args, null, null, "day DESC, rowid DESC", limit)) {
@@ -396,7 +408,10 @@ final class LocalLedger extends SQLiteOpenHelper {
                 throw new IllegalArgumentException("备份第 " + (index + 1) + " 笔流水格式有误");
             }
         }
-        return save(ready, false);
+        // Backups list the newest record first. Recreate its original row order within each date.
+        JSONArray ordered = new JSONArray();
+        for (int i = ready.length() - 1; i >= 0; i--) ordered.put(ready.getJSONObject(i));
+        return save(ordered, false);
     }
 
     static JSONObject validate(JSONObject draft) throws Exception {

@@ -8,6 +8,8 @@
   <title>Cashbook</title>
   <link rel="stylesheet" href="app.css">
   <script src="daily.js" defer></script>
+  <script src="drafts.js" defer></script>
+  <!-- android-quick --><script src="quick.js" defer></script><!-- end-android-quick -->
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -15,8 +17,8 @@
     <header class="header">
       <div class="brand"><img src="logo.png" width="30" height="30" alt=""><h1>Cashbook</h1></div>
       <div class="actions">
-        <button id="storage" class="quiet icon-button" data-icon="database" aria-label="存储"></button>
-        <button id="settings" class="quiet icon-button" data-icon="settings" aria-label="设置"></button>
+        <button id="storage" class="quiet icon-button" data-icon="database" aria-label="存储"><span>存储</span></button>
+        <button id="settings" class="quiet icon-button" data-icon="settings" aria-label="设置"><span>设置</span></button>
       </div>
     </header>
     <aside id="install-note" hidden>
@@ -41,6 +43,11 @@
       <button id="photos" data-icon="photo">图片导入</button>
     </section>
     <p id="home-message" class="message" role="status"></p>
+    <!-- android-quick -->
+    <button class="pending-strip" id="quick-pending" hidden>
+      <span id="quick-count"></span><span>去核对 ›</span>
+    </button>
+    <!-- end-android-quick -->
     <aside id="migrate" hidden>
       <div><b>已有 Cashbook 账本？</b><p>在原版「设置」导出 JSON，再选择备份文件。导入会跳过相同记录，保留已有流水。</p></div>
       <button id="import-home" data-icon="import">导入备份</button>
@@ -72,9 +79,14 @@
   <dialog id="settings-dialog" aria-labelledby="settings-title">
     <header class="sheet-header"><h2 id="settings-title">设置</h2><button data-close class="quiet">关闭</button></header>
     <div class="sheet-body">
+      <!-- android-quick -->
+      <button class="pending-strip" id="quick-open" hidden>
+        <span>截图记账</span><span>快捷键与胶囊 ›</span>
+      </button>
+      <!-- end-android-quick -->
       <div class="backup">
         <h3>账本备份</h3>
-        <p class="caption" id="backup-help">定期导出并妥善保管。账本只保存在本机，JSON 不含密钥。导入合并流水并跳过相同记录。</p>
+        <p class="caption" id="backup-help">账本保存在本机。请定期导出 JSON，备份只含已入账流水，不含密钥或待核对草稿。导入会跳过相同记录。</p>
         <div class="actions"><button id="export" data-icon="export">导出 JSON</button><button id="restore" data-icon="import">导入 JSON</button></div>
       </div>
       <form id="key-form" class="stack">
@@ -90,6 +102,50 @@
       <p class="message" role="status"></p>
     </div>
   </dialog>
+
+  <!-- android-quick -->
+  <dialog id="quick-dialog" aria-labelledby="quick-title">
+    <header class="sheet-header"><h2 id="quick-title">截图记账</h2><button data-close class="quiet">关闭</button></header>
+    <div class="sheet-body stack quick-body">
+      <section class="quick-box">
+        <h3 id="quick-state">尚未开启</h3>
+        <p>仅在你主动触发时截取一次当前屏幕，发给 DeepSeek 识别并计费。截图可能包含姓名、余额和订单号，请先确认画面适合发送。请勿在密码、验证码或聊天页面触发。</p>
+        <p>Cashbook 不保存原图，不持续读屏。明确的单笔人民币收支会自动入账，存疑的进入「待核对」。识别中可点胶囊取消入账，已发出的请求可能产生费用。</p>
+        <button id="quick-enable" class="primary">同意并开启</button>
+        <button id="quick-key" hidden>去设置 DeepSeek 密钥</button>
+      </section>
+      <section id="quick-steps" class="stack" hidden>
+        <h3>1　允许单次截图</h3>
+        <p>在系统无障碍服务中选择「Cashbook 截图记账」。如果系统提供快捷按钮或快捷键，可在这里绑定。关闭本功能将同时停用此服务。</p>
+        <button id="quick-access">打开无障碍设置</button>
+        <h3>2　选择触发方式</h3>
+        <p>在交易详情页下拉控制中心，点「截图记账」。若未显示，请在控制中心的编辑菜单里添加。</p>
+        <button id="quick-tile">添加到控制中心</button>
+        <details class="quick-guide" open>
+          <summary>荣耀 MagicOS 快捷键</summary>
+          <p>打开手机「设置 → 快捷键」，建议选双击。若支持应用快捷方式，请选「Cashbook → 截图记账」。</p>
+          <p>如果只能选「打开应用」，可显示独立的「截图记账」入口后再绑定。部分系统需再点一下确认。日常打开 Cashbook 不会截屏。</p>
+          <button id="quick-launcher">显示「截图记账」入口</button>
+        </details>
+        <h3>3　顶部提示时长</h3>
+        <div class="views quick-duration" role="group" aria-label="顶部提示时长">
+          <button id="quick-short" aria-pressed="false">3 秒</button>
+          <button id="quick-long" aria-pressed="true">5 秒</button>
+        </div>
+        <p>点 Cashbook 的顶部胶囊可修改金额或核对草稿。提示消失后也能在首页查看。受保护页面不能截屏，请用手动记账。</p>
+      </section>
+      <p class="message" role="status"></p>
+    </div>
+  </dialog>
+  <dialog id="pending-dialog" aria-labelledby="pending-title">
+    <header class="sheet-header"><h2 id="pending-title">待核对</h2><button data-close class="quiet">关闭</button></header>
+    <div class="sheet-body stack">
+      <p class="caption">以下草稿还没有计入账本，确认入账后才会出现在收支统计中。</p>
+      <div class="stack" id="pending-items"></div>
+      <p class="message" role="status"></p>
+    </div>
+  </dialog>
+  <!-- end-android-quick -->
 
   <dialog id="storage-dialog" aria-labelledby="storage-title">
     <header class="sheet-header"><h2 id="storage-title">本机存储</h2><button data-close class="quiet">关闭</button></header>
@@ -168,11 +224,20 @@
         <audio id="voice-audio" controls hidden></audio>
       </section>
       <p id="photo-errors" class="caption" hidden></p>
+      <!-- android-quick -->
+      <div class="quick-warning" id="quick-warning" hidden>
+        <strong id="quick-reason"></strong>
+        <p id="quick-existing"></p>
+        <button id="edit-existing" hidden>查看原流水</button>
+      </div>
+      <!-- end-android-quick -->
+      <button id="field-summary" class="field-summary" hidden></button>
       <div id="drafts" class="drafts"></div>
       <p class="message" role="status"></p>
     </div>
     <footer class="sheet-footer">
       <button id="delete" class="danger" hidden>删除流水</button>
+      <!-- android-quick --><button id="ignore-quick" class="danger" hidden>忽略草稿</button><!-- end-android-quick -->
       <button id="preview" hidden>查看汇率</button>
       <button id="save" class="primary">确认入账</button>
     </footer>
@@ -195,10 +260,10 @@
         <label class="wide">交易名称<input data-field="name" maxlength="100" placeholder="例如食堂"></label>
         <label>收支<select data-field="flowType"><option value="">请选择</option><option>支出</option><option>收入</option><option>不计收支</option></select></label>
         <label>交易日期<input data-field="day" type="date"></label>
-        <label>原金额<input data-field="originalMoney" inputmode="decimal" placeholder="0.00"></label>
+        <label>原金额<input data-field="originalMoney" inputmode="decimal" placeholder="0.00" required></label>
         <label>币种<input data-field="currency" list="currencies" maxlength="3" placeholder="CNY" autocapitalize="characters"></label>
         <label class="wide">分类<select data-field="industryType"></select></label>
-        <label class="wide">备注<input data-field="description" placeholder="例如中午吃饭" maxlength="300"></label>
+        <label class="wide">备注<input data-field="description" placeholder="选填，例如中午吃饭" maxlength="300"></label>
       </div>
       <details>
         <summary>支付方式与手填汇率</summary>

@@ -65,6 +65,14 @@ public final class MainActivity extends Activity {
     private int pickerId;
     private String pickerAction;
     private int microphoneId;
+    private static MainActivity visible;
+    private boolean refreshOnReturn;
+
+    static boolean visible() { return visible != null; }
+
+    static void receiptChanged() {
+        if (visible != null) visible.notify("quickRefresh", true);
+    }
 
     @Override
     protected void onCreate(Bundle state) {
@@ -119,7 +127,7 @@ public final class MainActivity extends Activity {
             Uri url = request.getUrl();
             String path = url.getPath();
             if (!"https".equals(url.getScheme()) || !"appassets.androidplatform.net".equals(url.getHost()) ||
-                    path == null || !path.matches("/assets/(index\\.html|app\\.js|daily\\.js|app\\.css|logo\\.png)")) {
+                    path == null || !path.matches("/assets/(index\\.html|app\\.js|daily\\.js|drafts\\.js|quick\\.js|app\\.css|logo\\.png)")) {
                 return unavailable();
             }
             String name = path.substring("/assets/".length());
@@ -170,6 +178,37 @@ public final class MainActivity extends Activity {
             if (args == null) args = new JSONObject();
             String action = payload.getString("action");
             switch (action) {
+                case "clearKey":
+                    if (QuickAccess.enabled(this)) QuickAccess.configure(this, false);
+                    vault.clear();
+                    reply(id, true);
+                    return;
+                case "quickState":
+                    reply(id, QuickAccess.state(this));
+                    return;
+                case "quickConfigure":
+                    QuickAccess.configure(this, args.getBoolean("enable"));
+                    reply(id, QuickAccess.state(this));
+                    return;
+                case "quickLauncher":
+                    QuickAccess.setLauncher(this, args.getBoolean("show"));
+                    reply(id, QuickAccess.state(this));
+                    return;
+                case "quickDuration":
+                    QuickAccess.duration(this, args.getInt("seconds"));
+                    reply(id, QuickAccess.state(this));
+                    return;
+                case "quickAccess":
+                    QuickAccess.accessibility(this);
+                    reply(id, true);
+                    return;
+                case "quickTile":
+                    QuickAccess.addTile(this);
+                    reply(id, true);
+                    return;
+                case "quickRoute":
+                    reply(id, QuickAccess.takeRoute());
+                    return;
                 case "storage":
                     StorageOverview.show(this, true);
                     reply(id, true);
@@ -217,12 +256,22 @@ public final class MainActivity extends Activity {
         switch (action) {
             case "settings":
                 return ledger.overview().put("apiKey", vault.hasKey()).put("legacy", hasLegacyAddress())
+                        .put("quick", QuickAccess.supported()).put("pending", new QuickLedger(ledger).pending())
                         .put("version", packageInfo().versionName).put("categories", new JSONArray(ledger.expenseCategories()));
+            case "quickFind":
+                JSONObject found = ledger.find(args.getString("id"));
+                if (found == null) throw new IllegalArgumentException("这笔流水已删除");
+                return found;
+            case "quickReview":
+                return new QuickLedger(ledger).review(args.getString("id"));
+            case "quickDiscard":
+                new QuickLedger(ledger).discard(args.getString("id"));
+                return true;
+            case "quickConfirm":
+                JSONArray quick = ledger.preview(args.getJSONArray("rows"), this::historicalRate);
+                return new QuickLedger(ledger).confirm(args.getString("id"), quick, args.optBoolean("another"));
             case "saveKey":
                 vault.save(args.getString("value"));
-                return true;
-            case "clearKey":
-                vault.clear();
                 return true;
             case "list":
                 return ledger.list(args.getString("month"), args.optInt("page", 0), args.optString("category"),
@@ -572,12 +621,31 @@ public final class MainActivity extends Activity {
     protected void onStart() {
         super.onStart();
         foreground = true;
+        visible = this;
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        refreshOnReturn = true;
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (port != null && (refreshOnReturn || QuickAccess.hasRoute())) {
+            notify("quickRefresh", true);
+        }
+        refreshOnReturn = false;
     }
 
     @Override
     protected void onStop() {
         super.onStop();
         foreground = false;
+        if (visible == this) visible = null;
+        refreshOnReturn = QuickAccess.supported();
         if (recording) {
             recording = false;
             worker.execute(recorder::cancel);

@@ -37,13 +37,18 @@ final class DeepSeekLocal {
     }
 
     JSONArray recognize(String key, byte[] image, List<String> categories) throws Exception {
+        return recognize(key, image, categories, false);
+    }
+
+    JSONArray recognize(String key, byte[] image, List<String> categories, boolean quick) throws Exception {
         String mime = imageMime(image);
         String data = "data:" + mime + ";base64," + Base64.encodeToString(image, Base64.NO_WRAP);
         JSONArray content = new JSONArray()
                 .put(new JSONObject().put("type", "text").put("text", "请提取图片中的流水并返回 JSON。"))
                 .put(new JSONObject().put("type", "image_url")
                         .put("image_url", new JSONObject().put("url", data).put("detail", "high")));
-        JSONObject result = complete(key, "图片识别", prompts.getString("image"), content, new JSONArray(), 30, categories);
+        JSONObject result = complete(key, quick ? "截图记账" : "图片识别",
+                prompts.getString("image") + (quick ? QuickLedger.INSTRUCTIONS : ""), content, new JSONArray(), 30, categories);
         byte[] digest = MessageDigest.getInstance("SHA-256").digest(image);
         StringBuilder source = new StringBuilder("image:");
         for (byte value : digest) source.append(String.format(Locale.ROOT, "%02x", value & 255));
@@ -141,7 +146,10 @@ final class DeepSeekLocal {
     private JSONObject complete(String key, String kind, String system, Object user, JSONArray history, int maxRows,
                                 List<String> categories) throws Exception {
         JSONArray messages = new JSONArray().put(new JSONObject().put("role", "system")
-                .put("content", system + ExpenseCategories.prompt(categories)));
+                .put("content", system + ExpenseCategories.prompt(categories) +
+                        "\n每条流水另附 reviewFields 数组，列出缺失或把握不大的字段名。" +
+                        "仅可用 name、day、flowType、originalMoney、currency、industryType、payType，确定时填空数组。" +
+                        "支付方式缺失可忽略。不得推测缺失金额。"));
         for (int i = 0; i < history.length(); i++) messages.put(history.get(i));
         messages.put(new JSONObject().put("role", "user").put("content", user));
         JSONObject request = new JSONObject().put("model", "deepseek-flash").put("messages", messages)
@@ -159,7 +167,21 @@ final class DeepSeekLocal {
             JSONArray records = new JSONArray();
             for (int index = 0; index < predictions.length(); index++) {
                 JSONObject row = predictions.optJSONObject(index);
-                if (row != null) records.put(recognizedDraft(row, categories));
+                if (row != null) {
+                    JSONObject draft = recognizedDraft(row, categories);
+                    if ("截图记账".equals(kind)) {
+                        boolean proven = QuickLedger.evidence(parsed, row, draft, predictions.length());
+                        JSONArray flags = draft.getJSONArray("reviewFields");
+                        draft.put("verifiedReceipt", proven && flags.length() == 0);
+                        if (row.isNull("dateText") || !draft.optString("day").equals(row.optString("dateText"))) {
+                            flags.put("day");
+                        }
+                        if (!proven && !Boolean.TRUE.equals(row.opt("clear"))) {
+                            flags.put("flowType").put("originalMoney");
+                        }
+                    }
+                    records.put(draft);
+                }
             }
             return new JSONObject().put("records", records).put("reply", LocalLedger.text(parsed, "reply", 350));
         } catch (Exception invalid) {
@@ -181,7 +203,18 @@ final class DeepSeekLocal {
 
     static JSONObject recognizedDraft(JSONObject row, List<String> categories) throws Exception {
         JSONObject draft = draftFields(row);
+        JSONArray flags = new JSONArray();
+        JSONArray fields = row.optJSONArray("reviewFields");
+        if (fields != null) {
+            for (String field : new String[]{"name", "day", "flowType", "originalMoney", "currency", "industryType", "payType"}) {
+                for (int i = 0; i < fields.length(); i++) {
+                    if (field.equals(fields.optString(i))) { flags.put(field); break; }
+                }
+            }
+        }
+        draft.put("reviewFields", flags);
         if ("支出".equals(draft.getString("flowType"))) {
+            if (!categories.contains(draft.getString("industryType"))) flags.put("industryType");
             draft.put("industryType", ExpenseCategories.fromModel(draft.getString("industryType"), categories));
         }
         String settled = LocalLedger.text(row, "cnyPaidAmount", 40);

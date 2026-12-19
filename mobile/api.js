@@ -52,7 +52,13 @@ const CashbookAPI = (() => {
 
   function predicted(row, choices) {
     const result = fields(row);
-    if (result.flowType === "支出" && !choices.includes(result.industryType)) result.industryType = "其他";
+    const flagged = Array.isArray(row.reviewFields) ? row.reviewFields : [];
+    result.reviewFields = ["name", "day", "flowType", "originalMoney", "currency", "industryType", "payType"]
+      .filter(field => flagged.includes(field));
+    if (result.flowType === "支出" && !choices.includes(result.industryType)) {
+      result.industryType = "其他";
+      result.reviewFields.push("industryType");
+    }
     const actual = clean(row.cnyPaidAmount, 40);
     if (/^\d{1,12}(\.\d{1,2}0{0,4})?$/.test(actual) && Number(actual) > 0 && Number(actual) <= 1e9) {
       result.originalMoney = String(Number(actual));
@@ -78,7 +84,10 @@ const CashbookAPI = (() => {
     async function complete(kind, instructions, user, history, limit) {
       const choices = await categories();
       const content = instructions + "\n所有支出都填 industryType，从这些分类中选择一个：" +
-        JSON.stringify(choices) + "。按消费用途分类，用途不明确时选其他。";
+        JSON.stringify(choices) + "。按消费用途分类，用途不明确时选其他。" +
+        "\n每条流水另附 reviewFields 数组，列出缺失或把握不大的字段名。" +
+        "仅可用 name、day、flowType、originalMoney、currency、industryType、payType，确定时填空数组。" +
+        "支付方式缺失可忽略。不得推测缺失金额。";
       const messages = [{ role: "system", content }, ...history, { role: "user", content: user }];
       const now = Date.now();
       const answer = await send("/chat/completions", { model: "deepseek-flash", messages,
