@@ -67,6 +67,13 @@ const CashbookLedger = (() => {
     return { ...entry, money: cents / 100, fxDate: quote.fxDate, fxSource: clean(quote.fxSource, 40), fxRate: fx.number };
   }
 
+  function priceCny(row) {
+    const entry = draft(row);
+    if (entry.currency !== "CNY") fail("请先核对外币");
+    if (entry.flowType === "支出" && !entry.industryType) entry.industryType = "其他";
+    return priced(entry, { fxRate: 1, fxDate: entry.day, fxSource: "CNY" });
+  }
+
   async function preview(rows, lookup) {
     if (!Array.isArray(rows) || !rows.length || rows.length > 300) fail("每次可确认 1 到 300 笔流水");
     const result = [];
@@ -215,6 +222,6 @@ const CashbookLedger = (() => {
     return { days: monthLength(month), daily, categories: Array.from(groups.values()).sort((a, b) => b.cents - a.cents) };
   }
 
-  return { empty, id, validDate, clean, draft, cny, preview, merge, parseBackup, overview, categories, addCategory,
+  return { empty, id, validDate, clean, draft, cny, priceCny, preview, merge, parseBackup, overview, categories, addCategory,
     backup, list, statistics };
 })();

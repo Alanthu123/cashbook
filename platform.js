@@ -187,14 +187,30 @@ window.cashbookPlatform = (() => {
     switch (action) {
       case "settings": {
         const apiKey = await hasKey();
-        return store.read(s => ({ apiKey, sessionKey: !call, legacy: false, version: call ? "1.3.1 · iOS" : "1.3.1 · 主屏幕版",
+        return store.read(s => ({ apiKey, sessionKey: !call, legacy: false, version: call ? "1.3.2 · iOS" : "1.3.2 · 主屏幕版",
           quick: true, shortcut: receipts.options(s), pending: receipts.pending(s),
           categories: ledger.categories(s), ...ledger.overview(s) }));
       }
       case "quickState": return store.read(receipts.options);
       case "quickConfigure":
         if (args.enable && !(await hasKey())) throw new Error("请先设置 DeepSeek 密钥");
-        return store.write(s => (s.shortcut = { ...receipts.options(s), enabled: args.enable === true }));
+        return store.write(s => (s.shortcut = { seconds: receipts.options(s).seconds, enabled: args.enable === true }));
+      case "quickBackground": {
+        if (!call) throw new Error("后台记账需要 iOS 原生版");
+        if (args.enable && !(await hasKey())) throw new Error("请先填写 DeepSeek 密钥");
+        return store.write(s => {
+          const { enabled, seconds } = receipts.options(s);
+          if (!enabled && args.enable) throw new Error("请先开启截图记账");
+          const background = args.enable ? { background: true, activation: ledger.id() } : {};
+          return (s.shortcut = { enabled, seconds, ...background });
+        });
+      }
+      case "shortcutStatus":
+      case "shortcutAlerts":
+      case "shortcutTest":
+      case "shortcutRoute":
+      case "shortcutSettings":
+        return call ? call(action, args) : null;
       case "quickDuration":
         return store.write(s => (s.shortcut = { ...receipts.options(s), seconds: args.seconds === 3 ? 3 : 5 }));
       case "quickReview": return store.read(s => receipts.review(s, args.id));
@@ -219,7 +235,10 @@ window.cashbookPlatform = (() => {
         return true;
       }
       case "clearKey":
-        if (call) return call("clearKey");
+        if (call) {
+          await store.write(s => { s.shortcut = { enabled: false, seconds: receipts.options(s).seconds }; });
+          return call("clearKey");
+        }
         key = "";
         return true;
       case "pricing":

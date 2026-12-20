@@ -145,6 +145,23 @@
         <button id="quick-key" hidden>去填写 DeepSeek 密钥</button>
         <p class="message" role="status"></p>
       </section>
+      <section class="background-options" id="background-options" hidden>
+        <div class="shot-heading"><h3>在付款页面记账</h3><span id="background-state">未开启</span></div>
+        <p>运行「用 Cashbook 后台记账」时，截图会发给 DeepSeek。明确的单笔自动保存，点结果横幅可修改。开启后会申请通知权限，后台请求发出后无法在应用内取消。</p>
+        <button id="background-enable" hidden>同意并开启后台记账</button>
+        <p id="background-hint">请先在上方填写密钥并开启截图记账。</p>
+        <div class="banner-card" aria-label="示例通知">
+          <img src="logo.png" width="30" height="30" alt="">
+          <div><strong id="background-sample">已记一笔支出</strong><small>点按修改这笔流水</small></div>
+          <span>示例</span>
+        </div>
+        <label class="check"><input type="checkbox" id="background-amount"> 在通知和快捷指令结果中显示金额</label>
+        <p>开启后，锁屏、通知中心或配对设备也可能显示金额。可在 iPhone「设置 → 通知 → Cashbook」限制预览。</p>
+        <button id="background-alerts">允许结果横幅</button>
+        <p id="background-permission" role="status"></p>
+        <p>专注模式可能延迟横幅，时长由 iOS 控制。不想开通知时，在快捷指令末尾添加「显示结果」，输入选上一步的记账结果。</p>
+        <p id="background-message" class="message" role="status"></p>
+      </section>
       <section class="shot-step">
         <h3>新建「随手记账」</h3>
         <p>打开「快捷指令」，点右上角的「+」，按顺序添加以下两个操作，再将指令命名为「随手记账」。</p>
@@ -153,7 +170,10 @@
         </div>
         <p>第一步搜索「截屏」或「截取屏幕快照」（Take Screenshot）。不用添加「存储到相簿」。</p>
         <p id="shot-input"></p>
-        <details><summary id="shot-question"></summary><p id="shot-answer"></p></details>
+        <details id="shot-alternative" hidden><summary>想让 Cashbook 自动打开？</summary>
+          <p>将第二步改为「用 Cashbook 记账」。这样会打开应用，不需要复制粘贴。只想留在当前页面，请用带「后台」的动作。两种动作只选一个。</p>
+        </details>
+        <details><summary id="shot-question"></summary><p id="shot-answer"></p><p><a href="https://github.com/Alanthu123/cashbook/releases/tag/ios-v1.3.2" target="_blank" rel="noopener noreferrer">下载原生版和 Windows 试装教程 ↗</a></p></details>
       </section>
       <section class="shot-step">
         <h3>绑定 iPhone 操作按钮</h3>
@@ -175,7 +195,7 @@
             <button id="quick-long" aria-pressed="true">5 秒</button>
           </div>
         </div>
-        <p>识别时点提示可取消入账，已发出的请求可能计费。入账后点金额可修改，提示消失后也能点流水编辑。</p>
+        <p>仅影响应用内提示。前台识别时点提示可取消入账，已发出的请求可能计费。入账后点金额可修改，提示消失后也能点流水编辑。</p>
       </section>
     </div>
   </dialog>
