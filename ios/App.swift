@@ -32,10 +32,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window.rootViewController = root
         window.makeKeyAndVisible()
         self.window = window
-        if let response = options.notificationResponse,
-           response.actionIdentifier == UNNotificationDefaultActionIdentifier {
-            ReceiptAlerts.shared.receive(response.notification.request.content.userInfo)
-        }
+        if let response = options.notificationResponse { ReceiptAlerts.shared.tapped(response) }
     }
 
     func sceneWillResignActive(_ scene: UIScene) {

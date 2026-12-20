@@ -40,6 +40,8 @@ body:has(#shot-pill:not([hidden])) .header { visibility: hidden }
 .background-options .check input { margin-top: 2px; flex: none }
 .background-options button { width: 100%; margin-top: 10px }
 #background-permission { font-size: 13px; font-weight: 600 }
+#background-permission.needs-attention { color: #804307; background: #fff2d9; padding: 10px; border-radius: 10px }
+.shot-step a { color: #106144; text-underline-offset: 3px; font-weight: 600 }
 .banner-card { margin: 12px 0; padding: 12px; display: flex; align-items: center; gap: 11px; background: #f4f8f6; border: 1px solid #dfece5; border-radius: 16px }
 .banner-card img { flex: none }
 .banner-card strong { font-size: 15px; font-variant-numeric: tabular-nums }

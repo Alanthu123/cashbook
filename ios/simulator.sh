@@ -30,9 +30,9 @@ xcrun simctl bootstatus "$device" -b
 xcrun simctl install "$device" "$app"
 data=$(xcrun simctl get_app_container "$device" "$bundle" data)
 mkdir -p ios/build/screens
-for mode in fixture reopen; do
+for mode in fixture reopen guide; do
   if [[ -f "$data/Documents/smoke.txt" ]]; then
-    mv "$data/Documents/smoke.txt" "ios/build/screens/first.txt"
+    mv "$data/Documents/smoke.txt" "ios/build/screens/before-$mode.txt"
   fi
   xcrun simctl launch --terminate-running-process "$device" "$bundle" "--cashbook-$mode"
   for n in {1..60}; do

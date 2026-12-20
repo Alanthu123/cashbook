@@ -60,6 +60,15 @@ html = (html.slice(0, start) + dialogs + html.slice(end))
   .replace(/<!-- (?:end-)?android-quick -->/g, "")
   .replace('    <p id="home-message"', home + '    <p id="home-message"')
   .replace("快捷键与胶囊 ›", "操作按钮与快捷指令 ›");
+if (!native) {
+  // Only the web edition needs an external download link. Its ledger stays
+  // in this window while the installation guide opens separately.
+  const answer = '<p id="shot-answer"></p>';
+  if (!html.includes(answer)) throw new Error("Missing web install help");
+  html = html.replace(answer, answer +
+    '<p><a href="https://github.com/Alanthu123/cashbook/releases/tag/ios-v1.3.2" ' +
+    'target="_blank" rel="noopener noreferrer">下载原生版和 Windows 试装教程 ↗</a></p>');
+}
 // The web output is committed to gh-pages. Trim indentation left by removed markers.
 output("index.html", native ? html : html.replace(/[ \t]+$/gm, ""));
 

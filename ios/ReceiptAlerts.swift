@@ -8,6 +8,7 @@ final class ReceiptAlerts: NSObject, UNUserNotificationCenterDelegate {
     static let shared = ReceiptAlerts()
     private let center = UNUserNotificationCenter.current()
     private var route: [String: String]?
+    private var lastTap: (id: String, delivered: Date)?
     private var dirty = false
     // If iOS terminates the app while a local-only test is open, fail closed
     // on the next invocation rather than treating the test screenshot as real.
@@ -129,6 +130,17 @@ final class ReceiptAlerts: NSObject, UNUserNotificationCenterDelegate {
         ScreenshotInbox.shared.onReady?()
     }
 
+    // A cold launch may supply the same notification to the scene and the
+    // notification delegate. Open that particular delivery only once.
+    func tapped(_ response: UNNotificationResponse) {
+        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
+        let notification = response.notification
+        let id = notification.request.identifier
+        if lastTap?.id == id && lastTap?.delivered == notification.date { return }
+        lastTap = (id, notification.date)
+        receive(notification.request.content.userInfo)
+    }
+
     func takeRoute() -> [String: String] {
         defer { route = nil; dirty = false }
         return route ?? (dirty ? ["type": "refresh"] : [:])
@@ -143,9 +155,7 @@ final class ReceiptAlerts: NSObject, UNUserNotificationCenterDelegate {
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                             withCompletionHandler completionHandler: @escaping () -> Void) {
         Task { @MainActor in
-            if response.actionIdentifier == UNNotificationDefaultActionIdentifier {
-                self.receive(response.notification.request.content.userInfo)
-            }
+            self.tapped(response)
             completionHandler()
         }
     }

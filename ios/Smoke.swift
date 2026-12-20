@@ -7,8 +7,9 @@ import UserNotifications
 // No network calls and no personal data.
 @MainActor
 enum Smoke {
+    private static let modes = ["--cashbook-fixture", "--cashbook-reopen", "--cashbook-guide"]
     static var enabled: Bool {
-        ProcessInfo.processInfo.arguments.contains { ["--cashbook-fixture", "--cashbook-reopen"].contains($0) }
+        ProcessInfo.processInfo.arguments.contains { modes.contains($0) }
     }
     private static let picture = UIGraphicsImageRenderer(size: CGSize(width: 64, height: 80)).pngData { ctx in
         UIColor.systemGreen.setFill()
@@ -16,7 +17,7 @@ enum Smoke {
     }
 
     static func seedColdStart() {
-        guard enabled else { return }
+        guard enabled, !ProcessInfo.processInfo.arguments.contains("--cashbook-guide") else { return }
         try? ScreenshotInbox.shared.offer(ScreenshotPayload(picture))
     }
 
@@ -82,13 +83,14 @@ enum Smoke {
     }
     static func run(on web: WKWebView) {
         let args = ProcessInfo.processInfo.arguments
-        guard let mode = ["--cashbook-fixture", "--cashbook-reopen"].first(where: args.contains) else { return }
+        guard let mode = modes.first(where: args.contains) else { return }
         let resultURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("smoke.txt")
         Task {
             var result = "CHECK FAILED"
             do {
-                let response = try await web.callAsyncJavaScript(script, arguments: ["first": mode == "--cashbook-fixture"],
+                let response = try await web.callAsyncJavaScript(script, arguments: ["first": mode == "--cashbook-fixture",
+                                                                                    "guide": mode == "--cashbook-guide"],
                                                                  in: nil, contentWorld: .page)
                 result = String(describing: response ?? "empty")
             } catch { result = "ERROR " + String(describing: error) }
@@ -114,6 +116,20 @@ enum Smoke {
         if (result.error) throw Error(result.error);
         return result.value;
       };
+      if (guide) {
+        if (details.apiKey || details.shortcut.enabled) return "Expected opt-out after removal";
+        await post("saveKey", {value:"simulator-placeholder"});
+        await readSettings();
+        id("shot-how").click();
+        await ready(() => id("quick-dialog").open && !id("quick-enable").hidden);
+        id("quick-enable").click();
+        await ready(() => !id("background-enable").hidden && id("background-permission").textContent.length);
+        if (id("background-state").textContent !== "未开启" || !id("background-amount").checked) return "Consent or amount state";
+        if (!id("background-sample").textContent.includes("18.50")) return "Missing preview";
+        id("background-options").scrollIntoView({block:"start"});
+        if (id("background-options").scrollWidth > id("background-options").clientWidth + 1) return "Guide overflow";
+        return "PASS";
+      }
       if (first) {
         if (details.total !== 0) return "Expected a fresh container";
         await ready(() => id("quick-dialog").open && document.querySelector("#quick-dialog .message").textContent.includes("未发送"));

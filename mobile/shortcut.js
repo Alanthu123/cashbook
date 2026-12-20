@@ -4,7 +4,7 @@ window.CashbookShortcut = (() => {
   const native = window.cashbookPlatform.native;
   let setup, openCandidate, returnToGuide = false;
   let busy, noticeTimer, tap, waiting, initialized = false, taking = false, again = false;
-  let permission = "", destination, routing = false, refreshAgain = false;
+  let permission = "", alertVersion = 0, destination, routing = false, refreshAgain = false;
   const main = document.querySelector("main");
   const message = "请长按操作按钮运行「随手记账」，或使用已绑定的轻点背面。";
   const one = "请只粘贴一张付款或收款截图。";
@@ -14,7 +14,8 @@ window.CashbookShortcut = (() => {
     $("shot-home").hidden = false;
     $("shot-label").textContent = !enabled ? "快捷截图记账" : !settings.apiKey ? "启用识别密钥" :
       native ? (settings.shortcut?.background ? "后台记账已开启" : "截图记账已开启") : "粘贴截图记账";
-    $("shot-how").textContent = enabled ? "配置说明 ›" : "配置操作按钮 ›";
+    $("shot-how").textContent = native && settings.shortcut?.background && permission && permission !== "allowed" ?
+      "检查结果横幅 ›" : enabled ? "配置说明 ›" : "配置操作按钮 ›";
   }
 
   function show(state) {
@@ -67,19 +68,23 @@ window.CashbookShortcut = (() => {
   }
 
   async function updateAlerts(args) {
+    const version = ++alertVersion;
     const button = $("background-alerts");
     const state = await request(args ? "shortcutAlerts" : "shortcutStatus", args || {});
-    if (!state) return;
+    if (!state || version !== alertVersion) return;
     permission = state.permission;
+    home();
     $("background-amount").checked = state.amount;
     $("background-sample").textContent = state.amount ? "已记支出 ¥18.50" : "已记一笔支出";
     button.textContent = permission === "allowed" ? "预览系统横幅 · 不记账" :
       permission === "undecided" ? "允许结果横幅" : "打开系统通知设置";
-    $("background-permission").textContent = ({
+    const hint = $("background-permission");
+    hint.classList.toggle("needs-attention", !!settings.shortcut?.background && permission !== "allowed");
+    hint.textContent = ({
       allowed: args?.preview ? "已请求发送一条示例通知。" : "已允许横幅。点按可修改流水或核对草稿。",
       undecided: "尚未允许通知。请点上方按钮授权。",
-      silent: "通知可能静默送达，请在系统设置中勾选「横幅」。",
-      denied: "通知已关闭，可到系统设置打开「允许通知」和「横幅」。"
+      silent: "横幅已关闭。请在系统设置中勾选「横幅」，或为指令添加「显示结果」。",
+      denied: "通知已关闭。请在系统设置中允许通知和横幅，或为指令添加「显示结果」。"
     })[permission];
   }
 
@@ -97,7 +102,10 @@ window.CashbookShortcut = (() => {
     action("background-enable", async () => {
       const enable = !settings.shortcut?.background;
       show(await request("quickBackground", { enable }));
-      if (enable && permission === "undecided") await updateAlerts({ request: true });
+      if (enable) {
+        await updateAlerts({ request: true });
+        if ($("quick-dialog").open) $("background-permission").scrollIntoView({ block: "nearest" });
+      }
     });
     action("background-alerts", async () => {
       if (permission === "denied" || permission === "silent") {
@@ -322,7 +330,7 @@ window.CashbookShortcut = (() => {
       window.cashbookShortcutReady = () => {
         take().catch(report);
         route().catch(report);
-        if ($("quick-dialog").open) updateAlerts().catch(backgroundError);
+        if ($("quick-dialog").open || settings.shortcut?.background) updateAlerts().catch(backgroundError);
       };
       window.cashbookShortcutReady();
     }

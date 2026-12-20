@@ -17,7 +17,7 @@ const BackgroundReceipt = (() => {
   function permitted(state, expected) {
     const options = state.shortcut || {};
     return options.enabled === true && options.background === true &&
-      typeof options.activation === "string" && options.activation.length === 32 &&
+      typeof options.activation === "string" && /^[0-9a-f]{32}$/.test(options.activation) &&
       (!expected || options.activation === expected);
   }
   function begin(encoded, hash) {
