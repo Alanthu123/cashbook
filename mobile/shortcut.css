@@ -33,3 +33,15 @@ body:has(#shot-pill:not([hidden])) .header { visibility: hidden }
   .shot-heading { flex-wrap: wrap }
   .shot-step, .shot-options { padding: 12px }
 }
+.background-options { padding: 14px; background: #fff; border: 1px solid #deebe3; border-radius: 14px }
+.background-options p { margin-top: 7px }
+.background-options .shot-heading span { color: #386751; font-size: 13px }
+.background-options .check { font-size: 14px; line-height: 1.5; align-items: flex-start }
+.background-options .check input { margin-top: 2px; flex: none }
+.background-options button { width: 100%; margin-top: 10px }
+#background-permission { font-size: 13px; font-weight: 600 }
+.banner-card { margin: 12px 0; padding: 12px; display: flex; align-items: center; gap: 11px; background: #f4f8f6; border: 1px solid #dfece5; border-radius: 16px }
+.banner-card img { flex: none }
+.banner-card strong { font-size: 15px; font-variant-numeric: tabular-nums }
+.banner-card small { display: block; font-size: 13px; color: #416354; margin-top: 3px }
+.banner-card span { margin-left: auto; font-size: 12px; align-self: flex-start; color: #536d5f; white-space: nowrap }

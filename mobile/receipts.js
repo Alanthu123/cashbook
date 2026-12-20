@@ -37,7 +37,12 @@ const CashbookReceipts = (() => {
   }
 
   function options(state) {
-    return { enabled: state.shortcut?.enabled === true, seconds: state.shortcut?.seconds === 3 ? 3 : 5 };
+    const saved = state.shortcut;
+    const prefs = { enabled: saved?.enabled === true, seconds: saved?.seconds === 3 ? 3 : 5 };
+    if (prefs.enabled && saved?.background === true && /^[a-f0-9]{32}$/.test(saved.activation)) {
+      Object.assign(prefs, { background: true, activation: saved.activation });
+    }
+    return prefs;
   }
 
   function pending(state) {
@@ -81,12 +86,14 @@ const CashbookReceipts = (() => {
   }
 
   // Prepare prices outside the transaction. Automatic posting never fetches an FX quote.
-  async function prepare(result, today) {
+  function prepare(result, today) {
     const { rows, verified } = result;
     if (!verified || rows.length !== 1 || rows[0].currency !== "CNY" ||
         !ledger.validDate(today) || rows[0].day > today) return result;
-    const [priced] = await ledger.preview(rows);
-    if (!priced.error && priced.money > 0) return { ...result, priced };
+    try {
+      const priced = ledger.priceCny(rows[0]);
+      if (priced.money > 0) return { ...result, priced };
+    } catch { /* Let the person correct invalid data in the review sheet. */ }
     return result;
   }
 

@@ -47,6 +47,7 @@ if (!native) {
   for (const name of ["manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"]) output(name, get(here, name));
 } else {
   html = html.replace("img-src 'self'", "img-src 'self' blob:");
+  output("BackgroundReceipt.js", get(root, "ios/BackgroundReceipt.js"));
 }
 // Reuse review/duplicate dialogs, but replace the Android-specific setup sheet.
 const [home, dialogs] = get(here, "shortcut.html").toString().split("<!-- dialogs -->");

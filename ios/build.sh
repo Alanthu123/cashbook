@@ -12,7 +12,18 @@ test -s "$device/Assets.car"
 test -s "$device/Web/shortcut.js"
 test -s "$device/Metadata.appintents/extract.actionsdata"
 grep -aq 'BookScreenshotIntent' "$device/Metadata.appintents/extract.actionsdata"
-echo "Found BookScreenshotIntent metadata in the device build"
+test -s "$device/Web/BackgroundReceipt.js"
+python3 - "$device/Metadata.appintents/extract.actionsdata" <<'PY'
+import json, sys
+actions = json.load(open(sys.argv[1]))["actions"]
+for name, foreground in [("BookScreenshotIntent", True), ("BackgroundBookIntent", False)]:
+    action = actions[name]
+    assert action["isDiscoverable"] and bool(action.get("openAppWhenRun")) is foreground
+    assert action["authenticationPolicy"] == 2
+    assert len(action["parameters"]) == 1 and action["parameters"][0]["isInput"]
+    assert "public.image" in str(action["parameters"][0])
+    print("Verified", name, "openAppWhenRun =", foreground)
+PY
 xcrun lipo "$device/Cashbook" -verify_arch arm64
 bundle=$(mktemp -d "$root/stage.XXXXXXXX")
 mkdir -p "$bundle/Payload"

@@ -11,23 +11,29 @@ function openCashbookStore(nativeCall) {
   }
 
   if (nativeCall) {
-    // Serialize reads as well as writes. Only publish a new state after the
-    // protected file has been written atomically by the iOS host.
+    // An App Intent may update the file while a foreground page is suspended.
+    // Re-read on revision changes. Retry only the pure synchronous mutation,
+    // never the surrounding network, camera or keychain operation.
     let pending = Promise.resolve();
-    let current;
+    let current, revision = "";
     const run = (write, fn) => {
       const task = pending.then(async () => {
-        if (!current) {
-          const encoded = await nativeCall("load");
-          current = encoded === "" ? empty() : validate(JSON.parse(encoded));
-        }
-        const next = write ? JSON.parse(JSON.stringify(current)) : current;
-        const result = fn(next);
-        if (write) {
-          await nativeCall("commit", { value: JSON.stringify(next) });
+        for (let attempt = 0; attempt < 4; attempt++) {
+          const snapshot = await nativeCall("snapshot", { revision });
+          if (snapshot.revision !== revision || !current) {
+            current = snapshot.value === "" ? empty() : validate(JSON.parse(snapshot.value));
+            revision = snapshot.revision;
+          }
+          const next = write ? JSON.parse(JSON.stringify(current)) : current;
+          const result = fn(next);
+          if (!write) return result;
+          const saved = await nativeCall("commit", { revision, value: JSON.stringify(next) });
+          if (!saved) continue;
           current = next;
+          revision = saved;
+          return result;
         }
-        return result;
+        throw new Error("账本正在更新，请稍后再保存。");
       });
       pending = task.catch(() => {});
       return task;

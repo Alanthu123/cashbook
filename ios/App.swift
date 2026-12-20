@@ -1,10 +1,17 @@
 import UIKit
 import WebKit
+import UserNotifications
 import CryptoKit
 import UniformTypeIdentifiers
 
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        ReceiptAlerts.shared.install()
+        return true
+    }
+
     func application(_ application: UIApplication,
                      configurationForConnecting session: UISceneSession,
                      options: UIScene.ConnectionOptions) -> UISceneConfiguration {
@@ -25,6 +32,10 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window.rootViewController = root
         window.makeKeyAndVisible()
         self.window = window
+        if let response = options.notificationResponse,
+           response.actionIdentifier == UNNotificationDefaultActionIdentifier {
+            ReceiptAlerts.shared.receive(response.notification.request.content.userInfo)
+        }
     }
 
     func sceneWillResignActive(_ scene: UIScene) {
@@ -64,7 +75,7 @@ final class BookController: UIViewController, WKNavigationDelegate, WKScriptMess
     private var picker: CheckedContinuation<Any, Error>?
     private var exporting: URL?
     private var lastRecording: Data?
-    private let files = LocalFiles()
+    private let files = LocalFiles.shared
     private let service = DeepSeekClient()
 
     override func viewDidLoad() {
@@ -154,17 +165,28 @@ final class BookController: UIViewController, WKNavigationDelegate, WKScriptMess
         #if DEBUG && targetEnvironment(simulator)
         if Smoke.enabled {
             if action == "testScreenshot" { return try await Smoke.invoke() }
+            if action == "testBackground" { return try await Smoke.invokeBackground() }
+            if action == "testLastTitle" { return Smoke.lastAlert?.title ?? "" }
+            if action == "tapAlert" { return try Smoke.tapLast() }
             if action == "api" { return try Smoke.response(args) }
         }
         #endif
         switch action {
+        case "shortcutStatus": return await ReceiptAlerts.shared.status()
+        case "shortcutAlerts": return try await ReceiptAlerts.shared.configure(args)
+        case "shortcutSettings":
+            guard let url = URL(string: UIApplication.openNotificationSettingsURLString) else { return false }
+            return await UIApplication.shared.open(url)
+        case "shortcutRoute":
+            guard viewIfLoaded?.window?.windowScene?.activationState == .foregroundActive else { return [String: String]() }
+            return ReceiptAlerts.shared.takeRoute()
+        case "shortcutTest":
+            ReceiptAlerts.shared.setTesting(args["active"] as? Bool == true)
         case "takeScreenshot":
             guard viewIfLoaded?.window?.windowScene?.activationState == .foregroundActive else { return NSNull() }
             return ScreenshotInbox.shared.take(accept: args["accept"] as? Bool == true)
-        case "load": return try await files.read()
-        case "commit":
-            try await files.save(value)
-            return true
+        case "snapshot": return try await files.snapshot(args["revision"] as? String ?? "")
+        case "commit": return try await files.save(value, expected: args["revision"] as? String ?? "")
         case "digest":
             guard let bytes = Data(base64Encoded: value) else { throw BookError("文件读取失败") }
             return SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()

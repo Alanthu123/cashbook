@@ -1,26 +1,42 @@
 import Foundation
 import Security
 
+// The app target also hosts the App Intent. Every ledger writer shares this
+// actor, even if no scene exists yet. A stale WebView must never replace a
+// version committed while the device was displaying another application.
 actor LocalFiles {
+    static let shared = LocalFiles()
+    private init() {}
+    private var revision = UUID().uuidString
     private func url() throws -> URL {
         let folder = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
                                                  appropriateFor: nil, create: true)
         return folder.appendingPathComponent("ledger-v1.json")
     }
 
-    func read() throws -> String {
+    private func read() throws -> String {
         let path = try url()
         do { return try String(contentsOf: path, encoding: .utf8) }
         catch CocoaError.fileReadNoSuchFile { return "" }
         catch { throw BookError("无法读取本机账本，请先解锁设备并重新打开。") }
     }
 
-    func save(_ value: String) throws {
+    func snapshot(_ known: String = "") throws -> [String: String] {
+        if known == revision { return ["revision": revision] }
+        return ["revision": revision, "value": try read()]
+    }
+
+    func save(_ value: String, expected: String) throws -> String {
+        guard expected == revision else { return "" }
         guard let parsed = try JSONSerialization.jsonObject(with: Data(value.utf8)) as? [String: Any],
-              parsed["version"] as? Int == 1, parsed["flows"] is [Any] else {
+              parsed["version"] as? Int == 1, parsed["flows"] is [Any], parsed["categories"] is [Any],
+              parsed["usage"] is [Any], parsed["rates"] is [String: Any] else {
             throw BookError("账本格式有误，未写入文件")
         }
+        try Task.checkCancellation()
         try Data(value.utf8).write(to: url(), options: [.atomic, .completeFileProtection])
+        revision = UUID().uuidString
+        return revision
     }
 }
 
@@ -84,10 +100,11 @@ final class DeepSeekClient {
         return URLSession(configuration: config, delegate: NoRedirects(), delegateQueue: nil)
     }()
 
-    func send(path: String, json: Any?, audio: Data?) async throws -> Any {
+    func send(path: String, json: Any?, audio: Data?, background: Bool = false) async throws -> Any {
         guard ["/user/balance", "/chat/completions", "/v1/tools/asr", "/v1/tools/tts", "/v1/tools/fetch"].contains(path),
               let url = URL(string: "https://api.deepseek.com" + path) else { throw BookError("此接口不可用") }
         var request = URLRequest(url: url)
+        if background { request.timeoutInterval = 18 }
         request.setValue("Bearer " + (try Vault.read()), forHTTPHeaderField: "Authorization")
         if path == "/v1/tools/asr" {
             guard let audio else { throw BookError("录音已停止，请重新录音") }
@@ -108,7 +125,9 @@ final class DeepSeekClient {
         }
         let (data, response): (Data, URLResponse)
         do { (data, response) = try await session.data(for: request) }
-        catch { throw BookError("无法连接 DeepSeek，请检查网络并重试") }
+        catch let error as URLError where error.code == .timedOut {
+            throw BookError("识别超时，尚未入账。请检查网络或使用前台记账。")
+        } catch { throw BookError("无法连接 DeepSeek，请检查网络并重试") }
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200...299).contains(code) else {
             let errors = [401: "密钥无效或已过期", 402: "账户余额不足", 403: "没有接口权限", 429: "请求过于频繁，请稍后重试"]

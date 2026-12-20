@@ -20,15 +20,48 @@ struct BookScreenshotIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult {
-        if let url = screenshot.fileURL,
-           let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize,
-           size > ScreenshotPayload.limit {
-            throw BookError("截图超过 10 MB，请裁剪后使用图片导入。")
-        }
-        let payload = try ScreenshotPayload(screenshot.data)
+        let payload = try ScreenshotPayload(screenshot)
         try Task.checkCancellation()
         try await ScreenshotInbox.shared.offer(payload)
         return .result()
+    }
+}
+
+/// The system Shortcuts action supplies a single image before Cashbook runs.
+/// It runs in this app's process, without foregrounding the app. The returned
+/// text can also be used by a shortcut's Show Result action if banners are off.
+struct BackgroundBookIntent: AppIntent {
+    static var title: LocalizedStringResource = "用 Cashbook 后台记账"
+    static var description = IntentDescription("在当前页面处理一张截屏。开启后台记账后，将图片交给已配置的 DeepSeek，结果可通过本机横幅查看。")
+    static var openAppWhenRun: Bool { false }
+    static var authenticationPolicy: IntentAuthenticationPolicy { .requiresLocalDeviceAuthentication }
+
+    @Parameter(title: "截图", supportedTypeIdentifiers: ["public.image"],
+               inputConnectionBehavior: .connectToPreviousIntentResult)
+    var screenshot: IntentFile
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("用 Cashbook 后台记账 \(\.$screenshot)")
+    }
+
+    func perform() async throws -> some IntentResult & ReturnsValue<String> {
+        let result: ReceiptResult
+        do {
+            let payload = try ScreenshotPayload(screenshot)
+            try Task.checkCancellation()
+            if try await ReceiptAlerts.shared.test(payload) {
+                return .result(value: "测试成功 · 未上传或入账")
+            }
+            result = try await ReceiptEngine.shared.book(payload)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            try Task.checkCancellation()
+            let reason = (error as? BookError)?.message ?? "截图未保存，请检查账本和存储空间"
+            result = ReceiptResult(status: "error", reason: reason)
+        }
+        let text = await ReceiptAlerts.shared.finish(result)
+        return .result(value: text)
     }
 }
 
@@ -36,6 +69,15 @@ struct ScreenshotPayload: Sendable {
     static let limit = 10 * 1024 * 1024
     let data: Data
     let type: String
+
+    init(_ screenshot: IntentFile) throws {
+        if let url = screenshot.fileURL,
+           let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+           size > ScreenshotPayload.limit {
+            throw BookError("截图超过 10 MB，请裁剪后使用图片导入。")
+        }
+        try self.init(screenshot.data)
+    }
 
     init(_ data: Data) throws {
         guard data.count <= Self.limit else { throw BookError("截图超过 10 MB，请裁剪后使用图片导入。") }

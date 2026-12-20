@@ -4,6 +4,7 @@ window.CashbookShortcut = (() => {
   const native = window.cashbookPlatform.native;
   let setup, openCandidate, returnToGuide = false;
   let busy, noticeTimer, tap, waiting, initialized = false, taking = false, again = false;
+  let permission = "", destination, routing = false, refreshAgain = false;
   const main = document.querySelector("main");
   const message = "请长按操作按钮运行「随手记账」，或使用已绑定的轻点背面。";
   const one = "请只粘贴一张付款或收款截图。";
@@ -12,12 +13,21 @@ window.CashbookShortcut = (() => {
     const enabled = settings.shortcut?.enabled;
     $("shot-home").hidden = false;
     $("shot-label").textContent = !enabled ? "快捷截图记账" : !settings.apiKey ? "启用识别密钥" :
-      native ? "截图记账已开启" : "粘贴截图记账";
+      native ? (settings.shortcut?.background ? "后台记账已开启" : "截图记账已开启") : "粘贴截图记账";
     $("shot-how").textContent = enabled ? "配置说明 ›" : "配置操作按钮 ›";
   }
 
   function show(state) {
     settings.shortcut = state;
+    if (native) {
+      const on = state.enabled && !!settings.apiKey;
+      $("background-enable").hidden = !on;
+      $("background-hint").hidden = on;
+      $("background-state").textContent = state.background ? "已开启" : "未开启";
+      $("background-enable").textContent = state.background ? "关闭后台记账" : "同意并开启后台记账";
+      $("background-enable").className = state.background ? "danger" : "primary";
+      if ($("quick-dialog").open) updateAlerts().catch(backgroundError);
+    }
     home();
     const { enabled, seconds } = state;
     $("quick-state").textContent = !settings.apiKey ? "请先填写 DeepSeek 密钥" :
@@ -34,19 +44,108 @@ window.CashbookShortcut = (() => {
     document.querySelector(".shot-edition").textContent = native ? "iOS 原生版" : "主屏幕版";
     $("shot-consent").textContent = (native ? "开启后，运行快捷指令会将传入的单张截图和分类发给 DeepSeek 识别并计费。" :
       "开启后，主动粘贴或选择的截图和分类将发给 DeepSeek 识别并计费。不会自动读剪贴板。密钥仅本次打开有效，请先填写再截屏。");
-    $("shot-next").textContent = native ? "用 Cashbook 记账" : "拷贝至剪贴板";
+    $("background-options").hidden = $("shot-alternative").hidden = !native;
+    $("shot-next").textContent = native ? "用 Cashbook 后台记账" : "拷贝至剪贴板";
     $("shot-input").textContent = native ?
-      "第二步搜索 Cashbook，选「用 Cashbook 记账」。把「截图」设为上一步的截屏结果。不要先打开 Cashbook。" :
+      "第二步搜索 Cashbook，选带「后台」的动作。把「截图」设为上一步的截屏结果。不要添加「打开 App」「拷贝至剪贴板」或「打开 URL」。" :
       "第二步搜索「剪贴板」，把上一步的截屏结果拷贝到剪贴板。展开选项，建议开启「仅本机」并设置较短的过期时间。";
     $("shot-question").textContent = native ? "没有找到记账操作？" : "为什么搜不到 Cashbook？";
     $("shot-answer").textContent = native ?
-      "先安装并打开一次签名后的原生版，在 Cashbook 设置中确认版本至少为 1.3.1，再回到「快捷指令」搜索 Cashbook。" :
-      "主屏幕版无法注册系统记账操作。请搜索系统自带的剪贴板操作，再到原来的桌面图标粘贴。若系统列出「打开 App → Cashbook」，请确认它打开的是同一份账本。";
+      "确认已安装并打开过 1.3.2 或更新的原生版。若只有旧动作，请更新后重新打开「快捷指令」搜索 Cashbook。" :
+      "主屏幕版无法自动接收截图。若想长按后留在付款页并显示结果横幅，需要另行签名安装 iOS 原生版 1.3.2 或更新版本。更换前请先导出 JSON，两个版本的本机账本分开保存。";
     $("shot-use").textContent = native ?
-      "解锁后长按操作按钮，首次按系统提示授权。iPhone 会先截屏，再打开 Cashbook 识别。无需粘贴。" :
+      "启用后台记账和结果横幅后，解锁并长按操作按钮，首次按系统提示授权。点横幅可修改或核对，不点就留在当前页面。" :
       "解锁后长按操作按钮，回到主屏幕打开原来的 Cashbook，点「粘贴截图记账」，按提示允许粘贴。不要用「打开 URL」，Safari 可能是另一份账本。用完请清除或替换剪贴板内容。";
-    $("shot-check-help").textContent = message + (native ? "" : "然后点「粘贴截图」，按提示允许粘贴。");
+    $("shot-check-help").textContent = message + (native ? "前台和后台动作都可测试，横幅可在配置页单独预览。" : "然后点「粘贴截图」，按提示允许粘贴。");
     $("shot-web").hidden = native;
+  }
+
+  function backgroundError(error) {
+    const box = $("background-message");
+    box.classList.add("error");
+    box.textContent = error.message || "请检查 Cashbook 通知设置";
+  }
+
+  async function updateAlerts(args) {
+    const button = $("background-alerts");
+    const state = await request(args ? "shortcutAlerts" : "shortcutStatus", args || {});
+    if (!state) return;
+    permission = state.permission;
+    $("background-amount").checked = state.amount;
+    $("background-sample").textContent = state.amount ? "已记支出 ¥18.50" : "已记一笔支出";
+    button.textContent = permission === "allowed" ? "预览系统横幅 · 不记账" :
+      permission === "undecided" ? "允许结果横幅" : "打开系统通知设置";
+    $("background-permission").textContent = ({
+      allowed: args?.preview ? "已请求发送一条示例通知。" : "已允许横幅。点按可修改流水或核对草稿。",
+      undecided: "尚未允许通知。请点上方按钮授权。",
+      silent: "通知可能静默送达，请在系统设置中勾选「横幅」。",
+      denied: "通知已关闭，可到系统设置打开「允许通知」和「横幅」。"
+    })[permission];
+  }
+
+  function installBackground() {
+    const action = (id, fn, event = "click") => {
+      const control = $(id);
+      control.addEventListener(event, async () => {
+        control.disabled = true;
+        $("background-message").textContent = "";
+        try { await fn(); }
+        catch (error) { backgroundError(error); }
+        finally { control.disabled = false; }
+      });
+    };
+    action("background-enable", async () => {
+      const enable = !settings.shortcut?.background;
+      show(await request("quickBackground", { enable }));
+      if (enable && permission === "undecided") await updateAlerts({ request: true });
+    });
+    action("background-alerts", async () => {
+      if (permission === "denied" || permission === "silent") {
+        if (!await request("shortcutSettings")) throw new Error("请打开 iPhone 设置 → 通知 → Cashbook");
+      } else await updateAlerts(permission === "allowed" ? { preview: true } : { request: true });
+    });
+    action("background-amount", () => updateAlerts({ amount: $("background-amount").checked }), "change");
+    $("shot-dialog").addEventListener("close", () => request("shortcutTest", { active: false }).catch(report));
+    for (const sheet of document.querySelectorAll("dialog")) {
+      sheet.addEventListener("close", () => { if (destination) route().catch(report); });
+    }
+  }
+
+  // Only a local notification tap may navigate. A silent ledger refresh never
+  // steals focus or replaces a partially completed entry.
+  async function route() {
+    if (!native || !initialized || document.hidden) return;
+    if (routing) { refreshAgain = true; return; }
+    routing = true;
+    try {
+      const task = await request("shortcutRoute");
+      if (task?.type && task.type !== "refresh") destination = task;
+      if (task?.type || destination) {
+        await readSettings();
+        await refreshLedger();
+      }
+      if (!destination || document.hidden) return;
+      if (working || recording || voiceStarting) {
+        setTimeout(() => route().catch(report), 350);
+        return;
+      }
+      const current = activeDialog();
+      if (current && ["quick-dialog", "pending-dialog", "cost-dialog", "stats-dialog"].includes(current.id)) current.close();
+      if (activeDialog()) {
+        say("请先完成当前操作，关闭后将打开通知中的流水。");
+        return;
+      }
+      const link = destination;
+      destination = null;
+      hide();
+      if (link.type === "edit") editFlow(await request("quickFind", { id: link.id }));
+      if (link.type === "review") await openCandidate(link.id);
+      if (link.type === "manual") $("manual").click();
+      if (link.type === "setup") await setup();
+    } finally {
+      routing = false;
+      if (refreshAgain) { refreshAgain = false; route().catch(report); }
+    }
   }
 
   async function keySaved() {
@@ -220,7 +319,11 @@ window.CashbookShortcut = (() => {
   function ready() {
     initialized = true;
     if (native) {
-      window.cashbookShortcutReady = () => take().catch(report);
+      window.cashbookShortcutReady = () => {
+        take().catch(report);
+        route().catch(report);
+        if ($("quick-dialog").open) updateAlerts().catch(backgroundError);
+      };
       window.cashbookShortcutReady();
     }
   }
@@ -229,6 +332,7 @@ window.CashbookShortcut = (() => {
     setup = open;
     openCandidate = review;
     guide();
+    if (native) installBackground();
     bind("shot-how", setup);
     bind("shot-start", () => {
       if (working) return;
@@ -246,7 +350,10 @@ window.CashbookShortcut = (() => {
       hide();
       return fn?.();
     });
-    bind("shot-test", () => dialog(true));
+    bind("shot-test", async () => {
+      if (native) await request("shortcutTest", { active: true });
+      dialog(true);
+    });
     bind("shot-done", () => { $("shot-dialog").close(); return setup(); });
     bind("shot-paste", paste);
     bind("shot-target", event => {
@@ -267,7 +374,7 @@ window.CashbookShortcut = (() => {
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) return;
       if (waiting) { result(waiting); waiting = null; }
-      if (native) take().catch(report);
+      if (native) window.cashbookShortcutReady?.();
     });
   }
 

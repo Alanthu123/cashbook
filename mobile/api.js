@@ -80,29 +80,45 @@ const CashbookAPI = (() => {
     throw new Error("未找到有效的历史汇率，请核对币种或手填汇率");
   }
 
+  // Shared with the iOS App Intent. Building a request and parsing the response
+  // are synchronous so that an active browser or WebView is never required.
+  function requestBody(choices, instructions, user, history = []) {
+    const content = instructions + "\n所有支出都填 industryType，从这些分类中选择一个：" +
+      JSON.stringify(choices) + "。按消费用途分类，用途不明确时选其他。" +
+      "\n每条流水另附 reviewFields 数组，列出缺失或把握不大的字段名。" +
+      "仅可用 name、day、flowType、originalMoney、currency、industryType、payType，确定时填空数组。" +
+      "支付方式缺失可忽略。不得推测缺失金额。";
+    const messages = [{ role: "system", content }, ...history, { role: "user", content: user }];
+    return { model: "deepseek-flash", messages, thinking: { type: "disabled" },
+      response_format: { type: "json_object" }, max_tokens: 8192 };
+  }
+
+  function imageMessage(url) {
+    return [{ type: "text", text: "请提取图片中的流水并返回 JSON。" },
+      { type: "image_url", image_url: { url, detail: "high" } }];
+  }
+
+  function parseAnswer(answer, choices, limit, checkReceipt) {
+    const choice = answer?.choices?.[0];
+    try {
+      if (choice?.finish_reason !== "stop") throw new Error();
+      const result = JSON.parse(choice.message.content);
+      if (!Array.isArray(result.records) || result.records.length > limit) throw new Error();
+      const records = result.records.map(row => predicted(row, choices));
+      if (checkReceipt) return checkReceipt(result, records);
+      return { reply: clean(result.reply, 350) || "请核对草稿。", records };
+    } catch { throw new Error("DeepSeek 未返回完整的账单数据，请重试"); }
+  }
+
   function create(send, log, categories, prompts) {
     async function complete(kind, instructions, user, history, limit, checkReceipt, beforeSend) {
       const choices = await categories();
-      const content = instructions + "\n所有支出都填 industryType，从这些分类中选择一个：" +
-        JSON.stringify(choices) + "。按消费用途分类，用途不明确时选其他。" +
-        "\n每条流水另附 reviewFields 数组，列出缺失或把握不大的字段名。" +
-        "仅可用 name、day、flowType、originalMoney、currency、industryType、payType，确定时填空数组。" +
-        "支付方式缺失可忽略。不得推测缺失金额。";
-      const messages = [{ role: "system", content }, ...history, { role: "user", content: user }];
+      const body = requestBody(choices, instructions, user, history);
       const now = Date.now();
       beforeSend?.();
-      const answer = await send("/chat/completions", { model: "deepseek-flash", messages,
-        thinking: { type: "disabled" }, response_format: { type: "json_object" }, max_tokens: 8192 });
+      const answer = await send("/chat/completions", body);
       await log(flash(now, kind, answer?.usage));
-      const choice = answer?.choices?.[0];
-      try {
-        if (choice?.finish_reason !== "stop") throw new Error();
-        const result = JSON.parse(choice.message.content);
-        if (!Array.isArray(result.records) || result.records.length > limit) throw new Error();
-        const records = result.records.map(row => predicted(row, choices));
-        if (checkReceipt) return checkReceipt(result, records);
-        return { reply: clean(result.reply, 350) || "请核对草稿。", records };
-      } catch { throw new Error("DeepSeek 未返回完整的账单数据，请重试"); }
+      return parseAnswer(answer, choices, limit, checkReceipt);
     }
 
     async function chat({ history, drafts, message }, today) {
@@ -116,8 +132,7 @@ const CashbookAPI = (() => {
     }
 
     async function recognize(url, hash, shortcut) {
-      const user = [{ type: "text", text: "请提取图片中的流水并返回 JSON。" },
-        { type: "image_url", image_url: { url, detail: "high" } }];
+      const user = imageMessage(url);
       if (shortcut) {
         return complete("截图记账", prompts.image + CashbookReceipts.instructions, user, [], 30,
           (raw, rows) => CashbookReceipts.extract(raw, rows, hash), shortcut.beforeSend);
@@ -155,5 +170,5 @@ const CashbookAPI = (() => {
 
     return { chat, recognize, historicalRate, transcribe, speak, balance: () => send("/user/balance") };
   }
-  return { create, usage, flash, rate, predicted };
+  return { create, usage, flash, rate, predicted, requestBody, parseAnswer, imageMessage };
 })();
