@@ -3,7 +3,7 @@
   <h1>Cashbook · 随手账本</h1>
   <p>让每笔收支留在自己的手机上。打开日历，看看今天花了多少。</p>
   <p>
-    <a href="https://github.com/Alanthu123/cashbook/releases/download/mobile-v1.3.1/Cashbook-Android-1.3.1.apk"><strong>下载 Android 1.3.1</strong></a>
+    <a href="https://github.com/Alanthu123/cashbook/releases/download/android-v1.3.3/Cashbook-Android-1.3.3.apk"><strong>下载 Android 1.3.3</strong></a>
     &nbsp; · &nbsp;
     <a href="https://alanthu123.github.io/cashbook/"><strong>iPhone 主屏幕版 1.3.2</strong></a>
     &nbsp; · &nbsp;
@@ -13,7 +13,7 @@
 
 > **iPhone 1.3.2**　在付款详情页长按操作按钮，明确的单笔自动入账，点结果横幅才打开应用。需安装原生版、开启后台记账并允许通知。[图文教程](https://github.com/Alanthu123/cashbook/releases/download/ios-v1.3.2/Cashbook-iPhone-1.3.2-Guide.pdf) · [转发简图](https://github.com/Alanthu123/cashbook/releases/download/ios-v1.3.2/Cashbook-iPhone-1.3.2-QuickStart.png) · [发布与校验](https://github.com/Alanthu123/cashbook/releases/tag/ios-v1.3.2)
 >
-> **Android 1.3.1** 可直接覆盖 1.3，无需卸载或重复导入。仍在用 1.2 请保留旧版，先备份再迁移。[查看升级步骤](#迁移与备份)
+> **Android 1.3.3**　解锁后触发时会先检查截图服务。服务不可用时，可在付款页临时截一张，预览后再发送。1.3 和 1.3.1 正式版可直接更新。1.2 请先备份迁移。[荣耀设置简图](docs/mobile/android-quick-133.png) · [详细设置](android/README.md#荣耀锁屏后失效) · [升级步骤](#迁移与备份) · [发布与校验](https://github.com/Alanthu123/cashbook/releases/tag/android-v1.3.3)
 
 | 每天花了多少 | 哪天支出最多 | 哪些信息需要核对 |
 | :--: | :--: | :--: |
@@ -24,12 +24,12 @@
 ## 选择安装方式
 
 <p align="center">
-  <img src="docs/mobile/install.png" width="740" alt="用手机相机扫码，左侧下载 Android 1.3.1 APK，右侧用 Safari 打开 iPhone 主屏幕版">
+  <img src="docs/mobile/install.png" width="740" alt="用手机相机扫码，左侧下载 Android 1.3.3 APK，右侧用 Safari 打开 iPhone 主屏幕版">
 </p>
 
 | 设备 | 安装 | 数据和密钥 |
 | --- | --- | --- |
-| Android 8.0 及以上 | [下载签名 APK](https://github.com/Alanthu123/cashbook/releases/download/mobile-v1.3.1/Cashbook-Android-1.3.1.apk)。截图记账需要 Android 11 及以上 | 账本存入手机 SQLite，密钥使用 Android Keystore 加密 |
+| Android 8.0 及以上 | [下载签名 APK](https://github.com/Alanthu123/cashbook/releases/download/android-v1.3.3/Cashbook-Android-1.3.3.apk)。截图记账需要 Android 11 及以上 | 账本存入手机 SQLite，密钥使用 Android Keystore 加密 |
 | iPhone 日常使用 | 在 Safari [打开 Cashbook](https://alanthu123.github.io/cashbook/)，点「分享 → 添加到主屏幕」，从桌面图标启动 | 账本保存在当前应用的本机存储中，密钥仅在本次打开期间有效 |
 | iPhone 原生版 · iOS 16 及以上 | [Windows 试装包](https://github.com/Alanthu123/cashbook/releases/download/ios-v1.3.2/Cashbook-iPhone-1.3.2-Windows.zip)，含未签名 IPA 和教程。首次在电脑连接手机，由机主签名，普通账户通常 7 天续签一次 | 本机账本受 iOS 文件保护，密钥保存在钥匙串。与主屏幕版分开存储 |
 
@@ -70,6 +70,10 @@
 
 **荣耀 MagicOS 11**　打开「设置 → 快捷键」，推荐选双击。若有「应用快捷方式」，选「Cashbook → 截图记账」。若只提供「打开应用」，可先在 Cashbook 的截图设置里显示独立的「截图记账」入口，再尝试绑定。系统无法确认触发来源时会多一次点按。若两个入口都没有，可直接用控制中心。
 
+**锁屏后快捷键失效**　在 Cashbook「设置 → 截图记账」点「检查状态」。开关已开、服务暂未连接时，触发快捷记账会短暂等待系统重连。若系统开关已关，使用荣耀实体键或控制中心的用户可选「改用独立开关」，再在系统里手动开启服务主开关。常用系统无障碍悬浮按钮记账时，请保留原模式。[查看详细设置](android/README.md#荣耀锁屏后失效)
+
+**急着记这一笔**　留在付款页，用控制中心或已绑定的应用快捷方式打开「截图记账」→「临时截一张」→ 确认系统共享提示。取到一张就停止共享，先核对预览，再点「确认发送给 DeepSeek」。取消可丢弃当前截图。若原无障碍按钮消失，请使用控制中心入口。
+
 普通打开 Cashbook 不会截屏。实体键能否绑定由机型和系统决定。顶部提示由 Cashbook 绘制，外观与荣耀原生灵动胶囊有差异。详见[荣耀快捷键说明](https://www.honor.com/cn/support/content/zh-cn15911990/)、[灵动胶囊支持范围](https://www.honor.com/cn/support/content/zh-cn15908496/)和 [Android 使用说明](android/README.md)。
 
 ## 迁移与备份
@@ -89,7 +93,7 @@
 
 手动输入、日历和统计在本机处理。使用智能功能时，应用按需把所选图片、语音、对话草稿和分类发给 DeepSeek。历史汇率查询通过 DeepSeek Fetch 读取 Frankfurter 的币种和日期报价。
 
-截图功能默认关闭。Android 在主动触发时请求一次截屏。iPhone 由系统快捷指令先截屏，主屏幕版仅在用户粘贴或选图后接收。关闭应用内功能后，还可在 iOS 设置解除按键绑定。Cashbook 不保存截图原图，只保存结构化流水、待核对信息和用于去重的摘要。截图可能包含姓名、余额和订单号，**触发前请确认画面适合发送**。请避开密码、验证码和聊天页面。受系统保护的页面请改用手动记账。已发出的请求即使取消入账也可能产生费用。
+截图功能默认关闭。Android 无障碍服务就绪时，主动触发一次会把当前截图和分类直接发给 DeepSeek。临时截图需要系统授权和发送前确认。iPhone 由系统快捷指令先截屏，主屏幕版仅在用户粘贴或选图后接收。关闭应用内功能后，还可在 iOS 设置解除按键绑定。Cashbook 不保存截图原图，只保存结构化流水、待核对信息和用于去重的摘要。截图可能包含姓名、余额和订单号，**触发前请确认画面适合发送**。请避开密码、验证码和聊天页面。受系统保护的页面请改用手动记账。已发出的请求即使取消入账也可能产生费用。
 
 「设置 → API 费用」按月展示本机用量、分类费用和最近 20 次调用。1.3 采用 [DeepSeek 官方人民币单价](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) 估算，高峰时段或语音优惠可能显示区间。未返回用量的请求单独提示。余额沿用账户结算币种，实际扣款以服务商账单为准。AI 可能识别错误，建议定期对账。
 
@@ -97,12 +101,21 @@
 
 本项目从 [dingdangdog/cashbook](https://github.com/dingdangdog/cashbook) 分支发展而来。早期工作围绕自建网页账本展开，后来将存储、记账和识别移到手机。现在的移动端有独立版本号，手机使用不依赖原服务。原项目的服务端代码和 [MIT 许可](LICENSE) 仍保留。
 
+### 1.3.3　Android 锁屏后的快捷记账　2026-12-23
+
+- 将系统无障碍开关与服务连接分开显示，增加上次连接与断开时间、Android 后台限制和电池优化状态。首页在服务不可用时提供检查入口，检查不会截图。
+- 解锁后触发时短暂等待重连，切后台、失去焦点或锁屏时放弃本次等待。移除无障碍快捷按钮可能同时关闭原服务，新增手动选择的独立开关模式。升级保留原模式和既有快捷入口。
+- 服务暂不可用时，可从付款页发起一次系统共享，取一张后停止。预览可以放大、丢弃或确认发送。明确单笔、疑似重复、存疑核对和人民币费用沿用原有规则。
+- 关闭截图记账改为二次确认。停用功能或锁屏时取消尚未完成的入账，不尝试代替用户恢复授权。iPhone 和主屏幕版保持 1.3.2。
+
+[Android 1.3.3 安装与校验](https://github.com/Alanthu123/cashbook/releases/tag/android-v1.3.3) · [构建及签名记录](https://github.com/Alanthu123/cashbook/actions/runs/51238901818)
+
 ### 1.3.2　iPhone 后台记账和结果横幅　2026-12-20
 
 - 新增「用 Cashbook 后台记账」，保留前台打开应用的旧动作。后台识别单独授权，打开应用本身不会截屏。关闭授权后，尚未保存的识别结果不会自动入账，已发出的请求仍可能计费。
 - 单笔成功时可点横幅编辑，存疑时直接定位草稿。若当前正编辑另一笔，会等表单关闭再打开通知对应的流水。提供金额开关、横幅预览和通知关闭提醒。
 - 前台、后台共用单笔判定、重复检查和人民币费用规则。保存前检查账本版本，避免前台旧数据覆盖后台新流水。移除密钥时关闭截图识别授权。
-- 网站加入原生版试装入口，继续支持手动粘贴和离线记账。新增 Windows 个人签装、备份导入和续签教程。Android 正式版仍为 1.3.1。
+- 网站加入原生版试装入口，继续支持手动粘贴和离线记账。新增 Windows 个人签装、备份导入和续签教程。该次更新仅涉及 iPhone，Android 当时的正式版为 1.3.1。
 
 [1.3.2 下载与校验](https://github.com/Alanthu123/cashbook/releases/tag/ios-v1.3.2) · [构建与模拟器检查](https://github.com/Alanthu123/cashbook/actions/runs/50584193706)
 
@@ -157,6 +170,8 @@
 - [Android 工程和签名说明](android/README.md) · [iOS 与主屏幕版构建说明](ios/README.md)
 - [共享手机界面](android/app/assets) · [本地账本和离线构建](mobile) · [识别提示词](shared/cashbook-prompts.json)
 - [iPhone 模拟器构建记录](https://github.com/Alanthu123/cashbook/actions/runs/50486785801) · [1.3 校验文件](https://github.com/Alanthu123/cashbook/releases/download/mobile-v1.3/SHA256SUMS.txt)
+
+1.3.3 通过 4 项 Android 设置测试和 17 项移动端规则测试。在 Android 16 模拟器上使用 1.3.1 与 1.3.3 正式包验证了覆盖升级，测试流水、已保存密钥状态、原服务授权、应用快捷入口与 3 秒提示设置保留。正式包另验证了从控制中心打开临时截图、停止共享与取消预览。用断网测试包、虚构画面和模拟识别响应检查深度待机、延迟重连、临时截图、取消、受保护页面、重复交易和结果跳转。未验证荣耀真机隔夜策略、实体键和实际支付页，也没有使用真实 API 进行本次回归。
 
 1.3.2 通过 17 项规则测试，在 iPhone 15 Pro、iOS 18.6 模拟器中直接调用两个 App Intent，检查记账、通知内容和点按跳转、重启与配置界面。使用合成图片和模拟响应，未调用真实 API。Windows 签装、iOS 18.2 的实体按键、支付页面和系统通知实际展示仍需真机验证。
 
