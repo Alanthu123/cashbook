@@ -30,6 +30,7 @@ let statsRequest = 0;
 
 function notice(event, detail) {
   if (event === "quickRefresh") window.CashbookQuick?.refresh().catch(report);
+  if (event === "quickStatus") window.CashbookQuick?.status().catch(report);
   if (event === "photoProgress") $("photo-progress").textContent = detail;
   if (event === "audioLevel" && recording) renderAudioLevel(detail);
   if (event === "transcript") $("chat-text").value = detail;

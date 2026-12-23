@@ -143,6 +143,22 @@ input:not([type=checkbox]), select { min-width: 0; min-height: 40px; width: 100%
 .quick-guide summary { padding: 5px 0; color: #17513d; font-weight: 600 }
 .quick-guide button { width: 100%; margin-top: 8px }
 .quick-duration button { flex: 1; min-height: 40px }
+.quick-health { padding: 14px; border-radius: 14px; color: #134c38; background: #e3f2e9 }
+.quick-health.needs-check, .quick-repair { color: #764305; background: #fff1d9 }
+.quick-health.needs-check p { color: #6b4e29 }
+.quick-health h3, .quick-alternate h3, #quick-off-confirm h3 { margin-top: 0 }
+.quick-health h3 { font-size: 17px }
+.quick-health p { margin-top: 6px }
+.quick-body p.quick-stamp { font-size: 12px; line-height: 1.5 }
+.quick-checks { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; margin-top: 10px }
+.quick-checks div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: 8px; gap: 2px; font-size: 12px; color: #425c52; border-radius: 8px; background: #ffffffce }
+.quick-checks strong { color: #175c42 }
+.quick-checks strong.needs-check { color: #96510a }
+.quick-link-row { display: flex; gap: 8px; margin-top: 10px }
+.quick-link-row button { flex: 1; padding: 7px 4px; margin: 0 }
+#quick-access { flex: 1.5 }
+#quick-disable { margin: 8px 0 4px }
+.quick-repair { margin-bottom: 10px }
 .quick-warning { margin-bottom: 10px; border-radius: 12px; background: #fff2dc; color: #744600; padding: 11px 12px; overflow-wrap: anywhere }
 .quick-warning button { margin-top: 5px }
 #pending-items button { text-align: left; display: grid; gap: 3px; overflow-wrap: anywhere }

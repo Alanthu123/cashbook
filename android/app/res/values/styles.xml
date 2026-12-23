@@ -20,4 +20,5 @@
     </style>
     <string name="receipt_description">仅在你启用并主动触发「截图记账」时截取当前屏幕一次。截图可能含私密信息，将发送到 DeepSeek 识别，不在本机保存原图。明确的单笔收支自动入账，疑似重复或不清晰的进入待核对。不会持续读屏或替你操作其他应用。</string>
     <string name="receipt_summary">手动触发一次截图，识别当前页面的收支。</string>
+    <string name="independent_summary">开启服务后，从控制中心或应用快捷方式截一张。下方系统无障碍快捷方式仅用于开关服务。</string>
 </resources>

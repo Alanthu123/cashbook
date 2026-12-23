@@ -107,32 +107,75 @@
   <dialog id="quick-dialog" aria-labelledby="quick-title">
     <header class="sheet-header"><h2 id="quick-title">截图记账</h2><button data-close class="quiet">关闭</button></header>
     <div class="sheet-body stack quick-body">
-      <section class="quick-box">
+      <section class="quick-box" id="quick-consent">
         <h3 id="quick-state">尚未开启</h3>
-        <p>仅在你主动触发时截取一次当前屏幕，发给 DeepSeek 识别并计费。截图可能包含姓名、余额和订单号，请先确认画面适合发送。请勿在密码、验证码或聊天页面触发。</p>
-        <p>Cashbook 不保存原图，不持续读屏。明确的单笔人民币收支会自动入账，存疑的进入「待核对」。识别中可点胶囊取消入账，已发出的请求可能产生费用。</p>
-        <button id="quick-enable" class="primary">同意并开启</button>
+        <p>仅在你主动触发时截取当前屏幕一次。无障碍服务已连接时，截图和分类直接发给 DeepSeek 识别并计费。服务不可用时，可选择临时截一张，系统授权后再预览确认。</p>
+        <p>截图可能包含姓名、余额和订单号。请勿在密码、验证码或聊天页面触发。Cashbook 不保存原图，不持续读屏。</p>
+        <p>明确的单笔人民币收支自动入账，存疑或疑似重复的进入「待核对」。识别中可点胶囊取消入账，已发出的请求可能计费。</p>
+        <button id="quick-enable" class="primary" hidden>同意并开启</button>
         <button id="quick-key" hidden>去设置 DeepSeek 密钥</button>
       </section>
       <section id="quick-steps" class="stack" hidden>
-        <h3>1　允许单次截图</h3>
-        <p>在系统无障碍服务中选择「Cashbook 截图记账」。如果系统提供快捷按钮或快捷键，可在这里绑定。关闭本功能将同时停用此服务。</p>
-        <button id="quick-access">打开无障碍设置</button>
-        <h3>2　选择触发方式</h3>
-        <p>在交易详情页下拉控制中心，点「截图记账」。若未显示，请在控制中心的编辑菜单里添加。</p>
-        <button id="quick-tile">添加到控制中心</button>
+        <section class="quick-health" id="quick-health" aria-labelledby="quick-summary">
+          <h3 id="quick-summary" role="status"></h3>
+          <p id="quick-hint"></p>
+          <div class="quick-checks">
+            <div>无障碍开关<strong id="quick-switch"></strong></div>
+            <div>截图服务<strong id="quick-service"></strong></div>
+            <div>后台活动<strong id="quick-background"></strong></div>
+            <div>电池优化<strong id="quick-optimized"></strong></div>
+          </div>
+          <p class="quick-stamp" id="quick-times" hidden></p>
+          <p class="quick-stamp" id="quick-saving" hidden>系统正在省电，锁屏后后台活动可能受限。</p>
+          <div class="quick-link-row">
+            <button id="quick-access" class="primary">打开无障碍设置</button>
+            <button id="quick-check">检查状态</button>
+          </div>
+          <p class="quick-stamp" id="quick-checked" role="status" hidden></p>
+        </section>
+        <details class="quick-guide" id="quick-mode">
+          <summary id="quick-mode-name">选择无障碍开关方式</summary>
+          <p id="quick-mode-detail"></p>
+          <p id="quick-mode-help" class="quick-stamp"></p>
+          <button id="quick-mode-change" hidden>改用独立开关</button>
+        </details>
+        <details id="quick-honor" class="quick-guide" open>
+          <summary>荣耀 · 锁屏后容易失效</summary>
+          <p>在手机设置中搜索「应用启动管理」，找到 Cashbook，关闭「自动管理」，勾选「允许后台活动」并确定。已允许的自启动和关联启动可以保留。</p>
+          <p>在「电池优化」中切到「所有应用」，点 Cashbook，选「不允许」优化。放宽限制可能增加耗电。还可在最近任务中下滑 Cashbook 卡片加锁。</p>
+          <p class="quick-stamp">上方状态来自 Android，无法检查荣耀启动管理。不同系统的菜单名称可能有差异。</p>
+          <div class="quick-link-row">
+            <button id="quick-app-info">应用详情</button>
+            <button id="quick-battery">电池优化</button>
+          </div>
+        </details>
+        <section class="quick-guide quick-alternate">
+          <h3>临时截一张</h3>
+          <p>留在付款页，用控制中心或已绑定的应用快捷方式打开「截图记账」，点「临时截一张」。按系统提示共享整个屏幕，截一张就停止。检查预览后再确认发送，也可以取消丢弃。</p>
+          <p>系统无障碍按钮可能随着开关关闭而消失，建议提前添加控制中心入口。受保护页面请手动记账。</p>
+          <button id="quick-tile">添加到控制中心</button>
+        </section>
         <details class="quick-guide" open>
           <summary>荣耀 MagicOS 快捷键</summary>
-          <p>打开手机「设置 → 快捷键」，建议选双击。若支持应用快捷方式，请选「Cashbook → 截图记账」。</p>
-          <p>如果只能选「打开应用」，可显示独立的「截图记账」入口后再绑定。部分系统需再点一下确认。日常打开 Cashbook 不会截屏。</p>
+          <p>在手机「设置 → 快捷键」选择双击。若支持应用快捷方式，请选「Cashbook → 截图记账」。也可在控制中心编辑菜单里添加「截图记账」。</p>
+          <p>如果只能选「打开应用」，先显示独立的「截图记账」入口，再绑定这个入口。部分系统需要点一下确认。日常打开 Cashbook 不会截屏。</p>
           <button id="quick-launcher">显示「截图记账」入口</button>
         </details>
-        <h3>3　顶部提示时长</h3>
-        <div class="views quick-duration" role="group" aria-label="顶部提示时长">
+        <h3>结果提示时长</h3>
+        <div class="views quick-duration" role="group" aria-label="结果提示时长">
           <button id="quick-short" aria-pressed="false">3 秒</button>
           <button id="quick-long" aria-pressed="true">5 秒</button>
         </div>
-        <p>点 Cashbook 的顶部胶囊可修改金额或核对草稿。提示消失后也能在首页查看。受保护页面不能截屏，请用手动记账。</p>
+        <p>点提示可修改金额或核对草稿。提示消失后也能在首页查看。仅在付款或收款详情页触发，截图和分类将发给 DeepSeek 识别并计费。</p>
+        <button id="quick-disable" class="danger">关闭截图记账</button>
+        <section class="quick-guide" id="quick-off-confirm" hidden>
+          <h3>确定关闭截图记账？</h3>
+          <p>这会停用已连接的无障碍服务并移除快捷入口。已有流水和待核对草稿都会保留。</p>
+          <div class="quick-link-row">
+            <button id="quick-keep">保留开启</button>
+            <button id="quick-off" class="danger">确认关闭</button>
+          </div>
+        </section>
       </section>
       <p class="message" role="status"></p>
     </div>

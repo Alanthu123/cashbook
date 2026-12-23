@@ -2,7 +2,6 @@ package io.github.alanthu123.cashbook;
 
 import android.accessibilityservice.AccessibilityButtonController;
 import android.accessibilityservice.AccessibilityService;
-import android.app.KeyguardManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -12,34 +11,25 @@ import android.hardware.HardwareBuffer;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.PowerManager;
 import android.view.Display;
 import android.view.accessibility.AccessibilityEvent;
 import android.widget.Toast;
-import java.io.ByteArrayOutputStream;
-import java.util.Arrays;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import org.json.JSONArray;
 
 /**
  * Receipt-only access. No window tree, gestures, keyboard filtering or background
  * monitoring. A single request comes from a system shortcut, quick tile or a
  * user tap in the optional OEM launcher entry. No screenshot is written to disk.
  */
-public final class ReceiptService extends AccessibilityService {
+public class ReceiptService extends AccessibilityService {
     private static volatile ReceiptService active;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private ReceiptPill pill;
-    private volatile Job current;
-    private boolean listening;
-
-    private static final class Job {
-        boolean captured;
-        boolean committed;
-        boolean cancelled;
-    }
+    private volatile ReceiptWork current;
+    private AccessibilityButtonController controller;
+    private boolean listening, workerBusy;
 
     private final AccessibilityButtonController.AccessibilityButtonCallback shortcut =
             new AccessibilityButtonController.AccessibilityButtonCallback() {
@@ -52,7 +42,14 @@ public final class ReceiptService extends AccessibilityService {
         @Override public void onReceive(Context context, Intent intent) { cancel(); }
     };
 
-    static boolean connected() { return active != null; }
+    static boolean bound() { return active != null; }
+
+    static boolean connected() {
+        ReceiptService service = active;
+        if (service == null || "off".equals(QuickAccess.systemSwitch(service))) return false;
+        try { return service.getServiceInfo() != null; }
+        catch (RuntimeException detached) { return false; }
+    }
 
     static void captureFromUser() {
         ReceiptService service = active;
@@ -63,35 +60,55 @@ public final class ReceiptService extends AccessibilityService {
         ReceiptService service = active;
         if (service != null) {
             service.cancel();
-            service.disableSelf();
+            // Called only on the explicit in-app off switch or key removal.
+            try { service.disableSelf(); } catch (RuntimeException ignored) { /* in-app consent is already off */ }
         }
     }
 
     @Override protected void onServiceConnected() {
-        if (!QuickAccess.supported()) { disableSelf(); return; }
+        if (!QuickAccess.supported() || ReceiptMode.independent(this) !=
+                (this instanceof IndependentReceiptService)) return;
+        if (active != null && active != this) active.disconnect();
+        if (pill == null) pill = new ReceiptPill(this);
+        if (!listening) {
+            // The optional accessibility button is not present on every OEM build.
+            // A failure there must not crash the service or disable the tile.
+            try {
+                if (!(this instanceof IndependentReceiptService)) controller = getAccessibilityButtonController();
+                if (controller != null) controller.registerAccessibilityButtonCallback(shortcut, main);
+            } catch (RuntimeException unsupported) { controller = null; }
+            IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_OFF);
+            try {
+                if (Build.VERSION.SDK_INT >= 33) registerReceiver(screenOff, filter, RECEIVER_NOT_EXPORTED);
+                else registerReceiver(screenOff, filter);
+                listening = true;
+            } catch (RuntimeException unavailable) {
+                // Fail closed unless lock transitions can cancel the current operation.
+                releaseButton();
+                return;
+            }
+        }
         active = this;
-        if (listening) return;
-        pill = new ReceiptPill(this);
-        getAccessibilityButtonController().registerAccessibilityButtonCallback(shortcut, main);
-        IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_OFF);
-        if (Build.VERSION.SDK_INT >= 33) registerReceiver(screenOff, filter, RECEIVER_NOT_EXPORTED);
-        else registerReceiver(screenOff, filter);
-        listening = true;
+        QuickAccess.connectionChanged(this, true);
     }
 
     @Override public void onAccessibilityEvent(AccessibilityEvent event) { /* intentionally unused */ }
     @Override public void onInterrupt() { cancel(); }
 
     private boolean unlocked() {
-        return getSystemService(PowerManager.class).isInteractive() && !getSystemService(KeyguardManager.class).isKeyguardLocked();
+        return QuickAccess.unlocked(this);
     }
 
-    private boolean allowed(Job job) {
-        return current == job && active == this && QuickAccess.enabled(this) && unlocked();
+    private boolean allowed(ReceiptWork job) {
+        return current == job && active == this && job.allowed();
     }
 
     private void begin() {
-        if (!unlocked() || current != null || active != this) return;
+        if (!unlocked() || active != this || !connected() || TemporaryReceiptActivity.currentlyOpen()) return;
+        if (current != null || workerBusy) {
+            Toast.makeText(this, "上一笔还在处理中，请稍后重试", Toast.LENGTH_SHORT).show();
+            return;
+        }
         if (!QuickAccess.enabled(this) || !new ApiKeyVault(this).hasKey()) {
             QuickAccess.open(this, "setup", "");
             return;
@@ -100,11 +117,11 @@ public final class ReceiptService extends AccessibilityService {
             Toast.makeText(this, "请先切换到要识别的付款或收款详情", Toast.LENGTH_SHORT).show();
             return;
         }
-        Job job = new Job();
+        ReceiptWork job = new ReceiptWork(this);
         current = job;
         pill.dismiss();
         main.postDelayed(() -> {
-            if (!allowed(job) || MainActivity.visible()) {
+            if (!allowed(job) || !connected() || MainActivity.visible() || TemporaryReceiptActivity.currentlyOpen()) {
                 if (current == job) cancel();
                 return;
             }
@@ -112,14 +129,21 @@ public final class ReceiptService extends AccessibilityService {
                 takeScreenshot(Display.DEFAULT_DISPLAY, getMainExecutor(), new TakeScreenshotCallback() {
                     @Override public void onSuccess(ScreenshotResult screen) {
                         HardwareBuffer buffer = screen.getHardwareBuffer();
-                        if (!allowed(job)) {
+                        if (!allowed(job) || !connected() || MainActivity.visible() || TemporaryReceiptActivity.currentlyOpen()) {
                             buffer.close();
                             if (current == job) cancel();
                             return;
                         }
                         job.captured = true;
                         pill.show("正在识别这笔收支", "点此取消入账", 85000, ReceiptService.this::cancel);
-                        worker.execute(() -> recognize(job, screen, buffer));
+                        try {
+                            workerBusy = true;
+                            worker.execute(() -> recognize(job, screen, buffer));
+                        } catch (java.util.concurrent.RejectedExecutionException stopped) {
+                            workerBusy = false;
+                            buffer.close();
+                            if (current == job) cancel();
+                        }
                     }
 
                     @Override public void onFailure(int code) {
@@ -136,85 +160,41 @@ public final class ReceiptService extends AccessibilityService {
 
     private void cancel() {
         if (pill != null) pill.dismiss();
-        Job job = current;
-        if (job != null) {
-            synchronized (job) {
-                if (!job.committed) job.cancelled = true;
-                current = null;
-            }
-        }
+        ReceiptWork job = current;
+        current = null;
+        if (job != null) job.cancel();
     }
 
-    private void recognize(Job job, ScreenshotResult result, HardwareBuffer buffer) {
-        byte[] image = null;
+    private void recognize(ReceiptWork job, ScreenshotResult result, HardwareBuffer buffer) {
         try {
+            byte[] image;
             try (HardwareBuffer owned = buffer) {
                 if (!allowed(job)) return;
                 Bitmap hardware = Bitmap.wrapHardwareBuffer(owned, result.getColorSpace());
                 if (hardware == null) throw new IllegalArgumentException("无法读取截图");
-                try { image = encode(hardware); }
+                try { image = ReceiptWork.encode(hardware.copy(Bitmap.Config.ARGB_8888, false)); }
                 finally { hardware.recycle(); }
             }
-            if (!allowed(job)) return;
-            try (LocalLedger ledger = new LocalLedger(this)) {
-                DeepSeekLocal client = new DeepSeekLocal(this, event -> {
-                    try { ledger.logUsage(event); } catch (RuntimeException ignored) {}
-                });
-                String key = new ApiKeyVault(this).read();
-                if (!allowed(job)) return;
-                JSONArray rows = client.recognize(key, image, ledger.expenseCategories(), true);
-                Arrays.fill(image, (byte) 0);
-                QuickLedger.Outcome outcome;
-                synchronized (job) {
-                    if (job.cancelled || !allowed(job)) return;
-                    outcome = new QuickLedger(ledger).process(rows);
-                    job.committed = true;
-                }
-                main.post(() -> finish(job, outcome));
-            }
+            QuickLedger.Outcome outcome = job.recognize(image);
+            if (outcome != null) main.post(() -> finish(job, outcome));
         } catch (Exception | OutOfMemoryError problem) {
-            String detail = (problem instanceof java.io.IOException || problem instanceof IllegalArgumentException) ?
-                    problem.getMessage() : null;
-            final String message = detail == null ? "识别未完成，请手动核对" : detail;
+            final String message = ReceiptWork.message(problem);
             main.post(() -> failed(job, message));
         } finally {
-            if (image != null) Arrays.fill(image, (byte) 0);
-            main.post(() -> { if (current == job && !allowed(job)) cancel(); });
+            // A lock or revocation may have interrupted a job before a result
+            // existed. Don't let it block all subsequent shortcut presses.
+            main.post(() -> {
+                workerBusy = false;
+                if (current == job) cancel();
+            });
         }
     }
 
-    private static byte[] encode(Bitmap hardware) {
-        Bitmap pixels = hardware.copy(Bitmap.Config.ARGB_8888, false);
-        if (pixels == null) throw new IllegalArgumentException("无法读取截图");
-        try {
-            int width = pixels.getWidth(), height = pixels.getHeight();
-            // Skip the status/navigation strips. Reject blank secure surfaces, never retry or bypass them.
-            int trim = Math.max(1, Math.min(width, height) / 13);
-            Bitmap content = Bitmap.createBitmap(pixels, 0, trim, width, height - 2 * trim);
-            try {
-                int min = 255, max = 0, visible = 0;
-                for (int y = 1; y < 60; y++) for (int x = 1; x < 40; x++) {
-                    int color = content.getPixel(x * width / 40, y * content.getHeight() / 60);
-                    int intensity = ((color >> 16 & 255) + (color >> 8 & 255) + (color & 255)) / 3;
-                    min = Math.min(min, intensity);
-                    max = Math.max(max, intensity);
-                    if (intensity > 12) visible++;
-                }
-                if (max - min < 16 || visible < 30) throw new IllegalArgumentException("页面受保护或截图为空");
-                ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-                if (!content.compress(Bitmap.CompressFormat.JPEG, 91, bytes) || bytes.size() > 10 * 1024 * 1024) {
-                    throw new IllegalArgumentException("截图过大，请用图片导入");
-                }
-                return bytes.toByteArray();
-            } finally { content.recycle(); }
-        } finally { pixels.recycle(); }
-    }
-
-    private void failed(Job job, String message) {
+    private void failed(ReceiptWork job, String message) {
         finish(job, new QuickLedger.Outcome("manual", "", message));
     }
 
-    private void finish(Job job, QuickLedger.Outcome result) {
+    private void finish(ReceiptWork job, QuickLedger.Outcome result) {
         if (current != job) return;
         if (!allowed(job)) { cancel(); return; }
         current = null;
@@ -230,14 +210,23 @@ public final class ReceiptService extends AccessibilityService {
         return super.onUnbind(intent);
     }
 
+    private void releaseButton() {
+        if (controller == null) return;
+        try { controller.unregisterAccessibilityButtonCallback(shortcut); }
+        catch (RuntimeException ignored) { /* already detached */ }
+        controller = null;
+    }
+
     private void disconnect() {
-        if (active == this) active = null;
+        boolean wasActive = active == this;
+        if (wasActive) active = null;
         cancel();
+        releaseButton();
         if (listening) {
-            getAccessibilityButtonController().unregisterAccessibilityButtonCallback(shortcut);
-            unregisterReceiver(screenOff);
+            try { unregisterReceiver(screenOff); } catch (IllegalArgumentException ignored) {}
             listening = false;
         }
+        if (wasActive) QuickAccess.connectionChanged(this, false);
     }
 
     @Override public void onDestroy() {

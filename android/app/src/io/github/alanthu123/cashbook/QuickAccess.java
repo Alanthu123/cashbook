@@ -1,6 +1,8 @@
 package io.github.alanthu123.cashbook;
 
 import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.KeyguardManager;
 import android.app.StatusBarManager;
 import android.content.ComponentName;
 import android.content.Context;
@@ -10,7 +12,9 @@ import android.content.pm.PackageManager;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
 import android.graphics.drawable.Icon;
+import android.net.Uri;
 import android.os.Build;
+import android.os.PowerManager;
 import android.provider.Settings;
 import android.service.quicksettings.TileService;
 import android.widget.Toast;
@@ -31,17 +35,68 @@ final class QuickAccess {
     static int seconds(Context c) { return prefs(c).getInt("seconds", 5) == 3 ? 3 : 5; }
     static boolean connected() { return supported() && ReceiptService.connected(); }
 
+    static boolean unlocked(Context c) {
+        PowerManager power = c.getSystemService(PowerManager.class);
+        KeyguardManager lock = c.getSystemService(KeyguardManager.class);
+        return power != null && lock != null && power.isInteractive() && !lock.isKeyguardLocked();
+    }
+
+    // Android's list of *bound* services can be empty after a cold start.
+    // Inspect only our component in the user-selected list. Never modify it.
+    static String systemSwitch(Context c) {
+        if (!supported()) return "off";
+        try {
+            String selected = Settings.Secure.getString(c.getContentResolver(),
+                    Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+            if (selected != null) {
+                for (String name : selected.split(":")) {
+                    if (ReceiptMode.matches(c, ComponentName.unflattenFromString(name))) return "on";
+                }
+            }
+            return ReceiptService.bound() && selected == null ? "unknown" : "off";
+        } catch (RuntimeException unavailable) {
+            return "unknown";
+        }
+    }
+
+    static void connectionChanged(Context c, boolean connected) {
+        if (enabled(c)) prefs(c).edit().putLong(connected ? "lastConnected" : "lastDetached",
+                System.currentTimeMillis()).apply();
+        MainActivity.receiptStatusChanged();
+        refreshTile(c);
+    }
+
+    private static void refreshTile(Context c) {
+        try { TileService.requestListeningState(c, new ComponentName(c, ReceiptTile.class)); }
+        catch (RuntimeException ignored) { /* OEM tile manager may not be available. */ }
+    }
+
     private static ComponentName launcher(Context c) {
         return new ComponentName(c, ReceiptKeyActivity.class);
     }
 
     static JSONObject state(Context c) throws Exception {
         boolean ready = enabled(c);
-        return new JSONObject().put("supported", supported()).put("enabled", ready)
+        JSONObject info = new JSONObject().put("supported", supported()).put("enabled", ready)
                 .put("connected", connected()).put("seconds", seconds(c))
                 .put("canAddTile", Build.VERSION.SDK_INT >= 33)
                 .put("showKey", c.getPackageManager().getComponentEnabledSetting(launcher(c)) ==
                         PackageManager.COMPONENT_ENABLED_STATE_ENABLED);
+        if (ready) {
+            info.put("systemSwitch", systemSwitch(c))
+                    .put("independent", ReceiptMode.independent(c))
+                    .put("lastConnected", prefs(c).getLong("lastConnected", 0))
+                    .put("lastDetached", prefs(c).getLong("lastDetached", 0));
+            // Honor's startup manager is independent. Report only what Android exposes.
+            try {
+                ActivityManager activity = c.getSystemService(ActivityManager.class);
+                if (activity != null) info.put("restricted", activity.isBackgroundRestricted());
+                PowerManager power = c.getSystemService(PowerManager.class);
+                if (power != null) info.put("exempt", power.isIgnoringBatteryOptimizations(c.getPackageName()))
+                        .put("saving", power.isPowerSaveMode());
+            } catch (RuntimeException unavailable) { /* Keep unavailable checks unknown. */ }
+        }
+        return info;
     }
 
     static void configure(Activity c, boolean enable) {
@@ -49,6 +104,7 @@ final class QuickAccess {
         if (enable && !new ApiKeyVault(c).hasKey()) throw new IllegalArgumentException("请先在设置中保存 DeepSeek 密钥");
         prefs(c).edit().putBoolean("enabled", enable).apply();
         if (!enable) {
+            TemporaryReceiptActivity.turnOff();
             ReceiptService.turnOff();
             setLauncher(c, false);
         }
@@ -70,7 +126,7 @@ final class QuickAccess {
                 // Some launchers disallow dynamic shortcuts. Tiles and the accessibility button remain independent.
             }
         }
-        TileService.requestListeningState(c, new ComponentName(c, ReceiptTile.class));
+        refreshTile(c);
     }
 
     static void setLauncher(Context c, boolean show) {
@@ -87,6 +143,21 @@ final class QuickAccess {
     static void accessibility(Activity c) {
         try { c.startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
         catch (RuntimeException missing) { throw new IllegalArgumentException("请在系统设置中搜索「无障碍」"); }
+    }
+
+    static void backgroundSettings(Activity c, boolean batteryList) {
+        if (batteryList) {
+            try {
+                c.startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+                return;
+            } catch (RuntimeException unavailable) { /* Fall back to the per-app page. */ }
+        }
+        try {
+            c.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", c.getPackageName(), null)));
+        } catch (RuntimeException missing) {
+            throw new IllegalArgumentException("请在手机设置中搜索「应用启动管理」或「电池优化」");
+        }
     }
 
     static void addTile(Activity c) {

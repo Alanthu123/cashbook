@@ -74,6 +74,10 @@ public final class MainActivity extends Activity {
         if (visible != null) visible.notify("quickRefresh", true);
     }
 
+    static void receiptStatusChanged() {
+        if (visible != null) visible.notify("quickStatus", true);
+    }
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -186,6 +190,10 @@ public final class MainActivity extends Activity {
                 case "quickState":
                     reply(id, QuickAccess.state(this));
                     return;
+                case "quickMode":
+                    ReceiptMode.select(this, args.getBoolean("independent"));
+                    reply(id, QuickAccess.state(this));
+                    return;
                 case "quickConfigure":
                     QuickAccess.configure(this, args.getBoolean("enable"));
                     reply(id, QuickAccess.state(this));
@@ -200,6 +208,11 @@ public final class MainActivity extends Activity {
                     return;
                 case "quickAccess":
                     QuickAccess.accessibility(this);
+                    reply(id, true);
+                    return;
+                case "quickAppInfo":
+                case "quickBattery":
+                    QuickAccess.backgroundSettings(this, "quickBattery".equals(action));
                     reply(id, true);
                     return;
                 case "quickTile":
@@ -636,6 +649,8 @@ public final class MainActivity extends Activity {
         super.onResume();
         if (port != null && (refreshOnReturn || QuickAccess.hasRoute())) {
             notify("quickRefresh", true);
+        } else if (port != null && QuickAccess.supported()) {
+            notify("quickStatus", true);
         }
         refreshOnReturn = false;
     }

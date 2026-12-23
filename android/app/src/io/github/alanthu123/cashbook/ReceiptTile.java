@@ -11,10 +11,12 @@ public final class ReceiptTile extends TileService {
     @Override public void onStartListening() {
         Tile tile = getQsTile();
         if (tile == null) return;
-        boolean ready = QuickAccess.enabled(this) && QuickAccess.connected();
+        boolean enabled = QuickAccess.enabled(this);
+        boolean ready = enabled && QuickAccess.connected();
         tile.setState(ready ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
         tile.setLabel("截图记账");
-        if (Build.VERSION.SDK_INT >= 29) tile.setSubtitle(ready ? "点击识别一张" : "点击设置");
+        if (Build.VERSION.SDK_INT >= 29) tile.setSubtitle(ready ? "点击识别一张" : !enabled ? "点击设置" :
+                "off".equals(QuickAccess.systemSwitch(this)) ? "可临时截一张" : "点击检查连接");
         tile.updateTile();
     }
 

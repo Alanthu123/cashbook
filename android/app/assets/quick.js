@@ -8,33 +8,125 @@ window.CashbookQuick = (() => {
   let discardTimer;
   let retry = "";
 
+  let statusRevision = 0;
+  let statusTimer;
+  let warning;
+
   function show(state) {
     quick = state;
     if (window.CashbookShortcut) return window.CashbookShortcut.show(state);
+    ++statusRevision;
+    clearTimeout(statusTimer);
     const enabled = state.enabled;
-    $("quick-state").textContent = !settings.apiKey ? "请先填写 DeepSeek 密钥" :
-      !enabled ? "尚未开启" : state.connected ? "已就绪 · 每次只截一张" : "已开启 · 等待系统授权";
-    $("quick-enable").hidden = !enabled && !settings.apiKey;
-    $("quick-enable").textContent = enabled ? "关闭截图记账" : "同意并开启";
-    $("quick-enable").className = enabled ? "danger" : "primary";
+    const ready = enabled && state.connected && state.systemSwitch !== "off";
+    $("quick-checked").hidden = true;
+    const off = state.systemSwitch === "off";
+    const connecting = state.systemSwitch === "on";
+    $("quick-consent").hidden = !!enabled;
+    $("quick-state").textContent = settings.apiKey ? "尚未开启" : "请先填写 DeepSeek 密钥";
+    $("quick-enable").hidden = !settings.apiKey;
     $("quick-key").hidden = !!settings.apiKey;
     $("quick-steps").hidden = !enabled;
+    warning.hidden = !enabled || ready || !settings.apiKey;
+    if (!enabled) return;
+    warning.firstElementChild.textContent = off ? "截图记账 · 无障碍开关已关闭" : "截图记账 · 服务未连接";
+    $("quick-health").classList.toggle("needs-check", !ready);
+    $("quick-summary").textContent = ready ? "已就绪 · 每次只截一张" : off ? "系统无障碍开关已关闭" :
+      connecting ? "开关已开 · 等待服务连接" : "暂时无法确认无障碍状态";
+    $("quick-hint").textContent = ready ? "请在付款或收款详情页按快捷键。检查状态不会截图。" :
+      off && state.independent ? "请手动开启「Cashbook 截图记账（独立开关）」的服务主开关。无需勾选系统快捷方式。" :
+      off ? "请在无障碍设置中手动开启「Cashbook 截图记账」。着急记账时也可以临时截一张。" :
+      connecting ? "解锁后请稍等几秒。若仍未连接，请检查后台设置，或回到付款页临时截一张。" :
+        "请到系统设置查看「Cashbook 截图记账」。也可以回到付款页临时截一张。";
+    $("quick-access").className = ready ? "" : "primary";
+    const changeable = off && !state.connected;
+    $("quick-mode-name").textContent = state.independent ? "当前使用独立开关" :
+      changeable ? "经常掉线？可改用独立开关" : "当前使用无障碍快捷按钮模式";
+    $("quick-mode-detail").textContent = state.independent ?
+      "请通过荣耀应用快捷方式或控制中心记账。系统的无障碍快捷按钮只会开关服务，请勿将它用作截图键。" :
+      "使用荣耀实体键或控制中心时，可让截图服务独立于系统无障碍快捷按钮，避免移除按钮时连带停用服务。常用无障碍悬浮按钮记账的用户请保留原模式。";
+    $("quick-mode-help").textContent = changeable ?
+      "切换后请点上方「打开无障碍设置」手动授权。账本和应用快捷方式不变。" :
+      "切换前请先在系统无障碍设置中手动关闭原服务。";
+    $("quick-mode-change").hidden = !changeable;
+    $("quick-mode-change").textContent = state.independent ? "改回无障碍快捷按钮模式" : "改用独立开关";
+    function indicator(id, value, yes, no, warnWhen) {
+      const node = $(id);
+      node.textContent = typeof value === "boolean" ? (value ? yes : no) : "未知";
+      node.classList.toggle("needs-check", value === warnWhen);
+    }
+    indicator("quick-switch", off ? false : connecting ? true : null, "已开", "已关", false);
+    indicator("quick-service", ready, "已连接", "未连接", false);
+    indicator("quick-background", state.restricted, "受限", "未受限", true);
+    indicator("quick-optimized", state.exempt, "已豁免", "未豁免", false);
+    const stamp = value => new Date(value).toLocaleString("zh-CN",
+      { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+    const times = [state.lastConnected && "上次连接 " + stamp(state.lastConnected),
+      state.lastDetached && "上次断开 " + stamp(state.lastDetached)].filter(Boolean);
+    $("quick-times").hidden = !times.length;
+    $("quick-times").textContent = times.join(" · ");
+    $("quick-saving").hidden = !state.saving;
     $("quick-tile").hidden = !state.canAddTile;
     $("quick-launcher").textContent = state.showKey ? "隐藏「截图记账」入口" : "显示「截图记账」入口";
     $("quick-short").setAttribute("aria-pressed", String(state.seconds === 3));
     $("quick-long").setAttribute("aria-pressed", String(state.seconds === 5));
   }
 
+  // Read-only, short-lived retries while the sheet is visible. Never reopen a draft or fire a shortcut.
+  async function status(retries = 3) {
+    if (window.CashbookShortcut || !settings.quick) return;
+    const seq = ++statusRevision;
+    clearTimeout(statusTimer);
+    const state = await request("quickState");
+    if (seq !== statusRevision) return;
+    show(state);
+    if (retries && state.enabled && !state.connected && state.systemSwitch === "on" && $("quick-dialog").open) {
+      statusTimer = setTimeout(() => {
+        if ($("quick-dialog").open && !document.hidden) status(retries - 1).catch(report);
+      }, 900);
+    }
+  }
+
+  function confirmOff(ask) {
+    $("quick-off-confirm").hidden = !ask;
+    $("quick-disable").hidden = ask;
+    if (ask) {
+      $("quick-off-confirm").scrollIntoView({ block: "nearest" });
+      $("quick-keep").focus();
+    }
+  }
+
+  async function configure(enable) {
+    const button = $(!enable && !window.CashbookShortcut ? "quick-off" : "quick-enable");
+    button.disabled = true;
+    try {
+      show(await request("quickConfigure", { enable }));
+      if (!window.CashbookShortcut) {
+        confirmOff(false);
+        $("quick-checked").hidden = true;
+        $("quick-dialog").querySelector(".sheet-body").scrollTop = 0;
+      }
+    } finally { button.disabled = false; }
+  }
+
   async function setup() {
     if ($("settings-dialog").open) $("settings-dialog").close();
     if (!$("quick-dialog").open) $("quick-dialog").showModal();
     $("quick-dialog").querySelector(".sheet-body").scrollTop = 0;
-    show(await request("quickState"));
+    if (window.CashbookShortcut) show(await request("quickState"));
+    else {
+      confirmOff(false);
+      $("quick-checked").hidden = true;
+      await status();
+      $("quick-mode").open = quick.systemSwitch === "off" && !quick.independent;
+      $("quick-honor").open = !quick.connected || !!quick.restricted || !!quick.saving;
+    }
     say();
   }
 
   function displayPending() {
     window.CashbookShortcut?.home();
+    if (warning && !settings.apiKey) warning.hidden = true;
     $("quick-open").hidden = !settings.quick;
     const rows = settings.pending || [];
     $("quick-pending").hidden = !rows.length;
@@ -97,7 +189,8 @@ window.CashbookQuick = (() => {
     const seq = ++revision;
     if (!initial) await readSettings();
     if (!settings.quick || seq !== revision) return;
-    if ($("quick-dialog").open) show(await request("quickState"));
+    if (!window.CashbookShortcut) await status();
+    else if ($("quick-dialog").open) show(await request("quickState"));
     if (!initial && !$("review-dialog").open && !working) await refreshLedger();
     if (seq !== revision) return;
     if (window.CashbookShortcut) {
@@ -111,12 +204,7 @@ window.CashbookQuick = (() => {
 
   function install() {
     bind("quick-open", setup);
-    bind("quick-enable", async () => {
-      const button = $("quick-enable");
-      button.disabled = true;
-      try { show(await request("quickConfigure", { enable: !quick.enabled })); }
-      finally { button.disabled = false; }
-    });
+    bind("quick-enable", () => configure(window.CashbookShortcut ? !quick.enabled : true));
     bind("quick-key", () => {
       $("quick-dialog").close();
       openSettings("保存密钥后再开启截图记账。");
@@ -124,6 +212,38 @@ window.CashbookQuick = (() => {
     });
     if (window.CashbookShortcut) window.CashbookShortcut.install(setup, openCandidate);
     else {
+      warning = document.createElement("button");
+      warning.className = "pending-strip quick-repair";
+      warning.hidden = true;
+      const action = document.createElement("span");
+      action.textContent = "去检查 ›";
+      warning.append(document.createElement("span"), action);
+      warning.addEventListener("click", () => setup().catch(report));
+      $("quick-pending").before(warning);
+      $("quick-dialog").addEventListener("close", () => {
+        clearTimeout(statusTimer);
+        confirmOff(false);
+      });
+      bind("quick-check", async () => {
+        await status();
+        $("quick-checked").textContent = "已检查 · " + new Date().toLocaleTimeString("zh-CN", { hour12: false }) + " · 未截图";
+        $("quick-checked").hidden = false;
+      });
+      bind("quick-app-info", () => request("quickAppInfo"));
+      bind("quick-mode-change", async () => {
+        const button = $("quick-mode-change");
+        button.disabled = true;
+        try {
+          show(await request("quickMode", { independent: !quick.independent }));
+          $("quick-checked").hidden = true;
+          $("quick-dialog").querySelector(".sheet-body").scrollTop = 0;
+          $("quick-access").focus();
+        } finally { button.disabled = false; }
+      });
+      bind("quick-battery", () => request("quickBattery"));
+      bind("quick-disable", () => confirmOff(true));
+      bind("quick-keep", () => confirmOff(false));
+      bind("quick-off", () => configure(false));
       bind("quick-launcher", async () => show(await request("quickLauncher", { show: !quick.showKey })));
       bind("quick-access", () => request("quickAccess"));
       bind("quick-tile", () => request("quickTile"));
@@ -186,5 +306,5 @@ window.CashbookQuick = (() => {
       return null;
     }
   }
-  return { buttons, displayPending, refresh, install, resetReview, confirm };
+  return { buttons, displayPending, refresh, status, install, resetReview, confirm };
 })();

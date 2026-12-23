@@ -3,6 +3,9 @@
     package="io.github.alanthu123.cashbook.daily">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Only the optional, system-approved one-frame capture uses a foreground service. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <application
@@ -33,6 +36,16 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:noHistory="true" />
+        <activity
+            android:name="io.github.alanthu123.cashbook.TemporaryReceiptActivity"
+            android:theme="@style/ReceiptTriggerTheme"
+            android:taskAffinity="io.github.alanthu123.cashbook.daily.capture"
+            android:exported="false"
+            android:excludeFromRecents="true" />
+        <service
+            android:name="io.github.alanthu123.cashbook.OneFrameService"
+            android:foregroundServiceType="mediaProjection"
+            android:exported="false" />
         <activity
             android:name="io.github.alanthu123.cashbook.ReceiptKeyActivity"
             android:theme="@style/ReceiptTriggerTheme"
@@ -67,6 +80,18 @@
                 <action android:name="android.accessibilityservice.AccessibilityService" />
             </intent-filter>
             <meta-data android:name="android.accessibilityservice" android:resource="@xml/receipt_service" />
+        </service>
+        <!-- Offered instead of ReceiptService only after an explicit mode change with access off. -->
+        <service
+            android:name="io.github.alanthu123.cashbook.IndependentReceiptService"
+            android:label="Cashbook 截图记账（独立开关）"
+            android:enabled="false"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/receipt_independent" />
         </service>
     </application>
 </manifest>
