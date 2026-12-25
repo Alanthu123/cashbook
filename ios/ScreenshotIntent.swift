@@ -3,6 +3,16 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
+private extension AppIntent {
+    func askOwner(_ message: IntentDialog) async throws {
+        if #available(iOS 18.0, *) {
+            try await requestConfirmation(dialog: message)
+        } else {
+            try await requestConfirmation(result: .result(dialog: message))
+        }
+    }
+}
+
 /// Optional first action. Cancellation stops Shortcuts before Apple's separate
 /// Take Screenshot action. It does not grant permission to upload a picture.
 struct ConfirmScreenshotIntent: AppIntent {
@@ -12,7 +22,7 @@ struct ConfirmScreenshotIntent: AppIntent {
     static var authenticationPolicy: IntentAuthenticationPolicy { .requiresLocalDeviceAuthentication }
 
     func perform() async throws -> some IntentResult {
-        try await requestConfirmation(result: .result(dialog: "要截取当前页面用于记账吗？请避开密码、验证码或聊天页面。"))
+        try await askOwner("要截取当前页面用于记账吗？请避开密码、验证码或聊天页面。")
         try Task.checkCancellation()
         return .result()
     }
@@ -76,7 +86,7 @@ struct BackgroundBookIntent: AppIntent {
                 #endif
                 // A declined/unavailable prompt must never be treated as permission.
                 do {
-                    try await requestConfirmation(result: .result(dialog: "仅这一次把刚才的截图和分类发给 DeepSeek 识别并记账吗？图片可能含个人信息，识别会计费。明确单笔自动入账，存疑待核对。"))
+                    try await askOwner("仅这一次把刚才的截图和分类发给 DeepSeek 识别并记账吗？图片可能含个人信息，识别会计费。明确单笔自动入账，存疑待核对。")
                 } catch { throw CancellationError() }
             }
         } catch is CancellationError {

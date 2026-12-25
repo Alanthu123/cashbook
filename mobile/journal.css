@@ -32,6 +32,8 @@ input:not([type=checkbox]), select, .entry-title, .day-stamp, .day-numbers b { c
 #shot-start { min-width:0 }
 #shot-start svg { fill:none }
 #shot-start svg path { fill:none }
+body:has(dialog[open]) #shot-notice { visibility:hidden }
+.draft label, .sheet-body label:not(.check), .draft label[for] { color:var(--sub) }
 #quick-pending, #quick-open { background:#fff1cb; color:#77420f }
 #quick-pending { margin-bottom:12px }
 #journal-book { display:block; width:100%; text-align:left; padding:8px 12px; margin:4px 0 12px; background:#faf3e6 }
@@ -47,6 +49,7 @@ dialog { max-height:calc(100% - 24px - 2 * max(env(safe-area-inset-top),env(safe
 .ledger, .draft, #journal-dialog { background-image:linear-gradient(#fffffff0,#fffffff0),var(--paper-fiber) }
 .day-group h3 { display:flex; align-items:center; gap:5px; padding:4px 0 }
 .day-group .day-heading { flex:1; min-width:0; gap:5px; display:grid; grid-template-columns:minmax(84px,.78fr) minmax(0,1.22fr) 14px }
+.day-group .day-heading > svg { width:100%; height:auto; aspect-ratio:1 }
 .day-stamp { display:flex; flex-wrap:wrap; align-content:center; line-height:1.5; gap:0 5px; font-size:14px }
 .day-stamp small { width:100%; font-size:11px }
 .day-stamp .relative { padding-inline:4px; font-size:10px }
@@ -94,7 +97,7 @@ dialog { max-height:calc(100% - 24px - 2 * max(env(safe-area-inset-top),env(safe
 .short-review #quick-existing { font-size:12px }
 .short-review .draft-select { display:none }
 @media(max-width:360px) {
- .day-group .day-art { width:43px; height:43px }
+ .day-group .day-art { width:44px; height:44px }
  .day-group .day-heading { grid-template-columns:minmax(77px,.8fr) minmax(0,1.2fr) 12px; gap:3px }
  .day-numbers b { font-size:13px }
  .summary .total.long:not(.huge) { font-size:27px }
