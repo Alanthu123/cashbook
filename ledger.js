@@ -178,10 +178,17 @@ const CashbookLedger = (() => {
     monthLength(month);
     if (day && (!validDate(day) || !day.startsWith(month + "-"))) fail("请选择当月日期");
     const totals = new Map();
+    const expenses = new Map();
     const matches = [];
     let count = 0, outCents = 0, inCents = 0;
     for (const row of state.flows) {
       if (!row.day.startsWith(month + "-")) continue;
+      // Decorations describe the entire day, even while filtering or paging.
+      if (!expenses.has(row.day)) expenses.set(row.day, new Map());
+      if (row.flowType === "支出" && row.money > 0) {
+        const group = expenses.get(row.day), name = categoryOf(row);
+        group.set(name, (group.get(name) || 0) + Math.round(row.money * 100));
+      }
       if (category && (row.flowType !== "支出" || categoryOf(row) !== category)) continue;
       if (!day || row.day === day) matches.push(row);
       const current = totals.get(row.day) || { day: row.day, count: 0, outCents: 0, inCents: 0 };
@@ -199,7 +206,11 @@ const CashbookLedger = (() => {
     }
     if (![inCents, outCents].every(Number.isSafeInteger)) fail("金额合计超出安全范围");
     const offset = page * 100;
-    return { count, outCents, inCents, days: Array.from(totals.values()).sort(byDay),
+    const mainCategories = Object.fromEntries(Array.from(expenses, ([date, groups]) => {
+      const best = Array.from(groups.keys()).sort((a, b) => groups.get(b) - groups.get(a) || a.localeCompare(b, "zh-CN"))[0];
+      return [date, best || ""];
+    }));
+    return { count, outCents, inCents, mainCategories, days: Array.from(totals.values()).sort(byDay),
       rows: matches.sort(byDay).slice(offset, offset + 100), more: matches.length > offset + 100 };
   }
 

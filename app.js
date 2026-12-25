@@ -30,6 +30,7 @@ let statsRequest = 0;
 
 function notice(event, detail) {
   if (event === "quickRefresh") window.CashbookQuick?.refresh().catch(report);
+  if (event === "quickStatus") window.CashbookQuick?.status().catch(report);
   if (event === "photoProgress") $("photo-progress").textContent = detail;
   if (event === "audioLevel" && recording) renderAudioLevel(detail);
   if (event === "transcript") $("chat-text").value = detail;
@@ -136,6 +137,7 @@ async function refreshLedger(reset = true) {
     const data = await request("list", { month: $("month").value, page, category, day: Daily.day });
     if (statement !== listRequest) return;
     Daily.render(data, reset, category);
+    window.CashbookJournal?.render(data);
     monthPage = page;
   } finally {
     if (statement === listRequest) $("more").disabled = false;
@@ -295,6 +297,7 @@ function openReview(next, rows, failures = [], quickRecord) {
   setRecording(false);
   clearAudio();
   renderDrafts(rows, !!quickRecord?.existing);
+  window.CashbookJournal?.review(mode, rows, quickRecord);
   $("review-dialog").showModal();
   $("review-dialog").querySelector(".sheet-body").scrollTop = 0;
   scheduleFx();
@@ -574,7 +577,8 @@ bind("key-form", async () => {
   await request("saveKey", { value: $("key").value });
   $("key").value = "";
   await readSettings();
-  say(settings.sessionKey ? "密钥仅在本次打开期间有效。" : "密钥已保存在手机。");
+  if (settings.keyIssue || !settings.apiKey) return say(settings.keyIssue || "未能验证本机密钥，请重试。", true);
+  say(settings.sessionKey ? "密钥仅在本次打开期间有效。" : "密钥已保存在本机。");
   await window.CashbookShortcut?.keySaved();
 }, "submit");
 bind("clear-key", async () => {
@@ -759,7 +763,7 @@ bind("save", async () => {
   if (working) return;
   const selected = selectedRows();
   const { errors, reviews } = DraftGuide.summary(selected);
-  if (errors || reviews) {
+  if (errors || (reviews && !window.CashbookJournal?.canApprove(selected))) {
     DraftGuide.jump(selected);
     say(errors ? "请先补全红色标出的信息。" : "请修改橙色标出的内容，或点「已核对」确认。", true);
     return;

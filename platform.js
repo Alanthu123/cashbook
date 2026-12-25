@@ -16,7 +16,7 @@ window.cashbookPlatform = (() => {
     const now = new Date();
     return [now.getFullYear(), ...[now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, "0"))].join("-");
   };
-  let key = "";
+  const vault = call ? null : openCashbookVault(() => window.CashbookShortcut?.refreshKey());
   let notify = () => {};
   const sendEvent = (event, detail) => notify(event, detail);
   const recorder = call ? null : media.browserRecorder(sendEvent);
@@ -31,7 +31,7 @@ window.cashbookPlatform = (() => {
     const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     el("install-note").hidden = !iOS || !!standalone;
     el("backup-help").textContent = "仅保存在此设备的当前应用内。请定期导出 JSON 到「文件」。清除网站数据或移除应用可能丢失账本，备份不含密钥。";
-    el("key-form").querySelector("[type=submit]").textContent = "本次启用";
+    el("key-choice").hidden = false;
     const status = el("offline-state");
     status.hidden = false;
     status.textContent = "正在准备离线记账…";
@@ -44,8 +44,9 @@ window.cashbookPlatform = (() => {
     } else missing();
   }
 
-  async function send(path, body) {
+  async function send(path, body, beforeSend) {
     if (call) return call("api", { path, body: body || null });
+    const key = await vault.read();
     if (!key) throw new Error("请先在设置里填写 DeepSeek API 密钥");
     const headers = { Authorization: "Bearer " + key };
     let data;
@@ -56,6 +57,7 @@ window.cashbookPlatform = (() => {
       data = JSON.stringify(body);
       headers["Content-Type"] = "application/json";
     }
+    if (beforeSend) await beforeSend();
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 65000);
     try {
@@ -114,25 +116,44 @@ window.cashbookPlatform = (() => {
     return { rows, failures, stopped: stopping, remaining: queue(false) };
   }
 
-  function hasKey() {
-    return call ? call("hasKey") : !!key;
+  async function hasKey() {
+    return call ? call("hasKey") : !!(await vault.read());
   }
 
-  async function capture({ file, beforeSend, committing }) {
-    if (!(await store.read(receipts.options)).enabled) throw new Error("请先开启截图记账");
+  async function credential() {
+    try {
+      return { apiKey: await hasKey(), sessionKey: !!vault?.session(), keyIssue: "" };
+    } catch (error) {
+      // A locked Keychain or unavailable web vault must never block manual use.
+      return { apiKey: false, sessionKey: false, keyIssue: error.message };
+    }
+  }
+
+  async function capture({ file, beforeSend, committing, confirmedOnce = false }) {
+    const start = await store.read(s => ({ enabled: receipts.options(s).enabled, change: s.shortcut?.change }));
+    if (!start.enabled && confirmedOnce !== true) throw new Error("请先确认本次截图");
     if (!(await hasKey())) throw new Error("请先在设置里填写 DeepSeek 密钥");
     beforeSend();
     const { hash, url } = await media.image(file, call);
-    const prior = await store.read(s => receipts.queued(s, hash));
+    const check = s => {
+      if (start.change !== s.shortcut?.change || start.enabled !== receipts.options(s).enabled) {
+        throw new Error("截图记账设置已更改，请重新确认");
+      }
+      beforeSend();
+    };
+    const { prior, once } = await store.read(s => {
+      check(s);
+      return { prior: receipts.queued(s, hash), once: confirmedOnce === true ? receipts.singleUse(s, hash) : undefined };
+    });
     if (prior) return prior;
-    const result = await api.recognize(url, hash, { beforeSend });
+    const result = await api.recognize(url, hash, { beforeSend: () => store.read(check) });
     beforeSend();
     const prepared = await receipts.prepare(result, today());
     persist();
     return store.write(state => {
-      beforeSend();
+      check(state);
       committing();
-      return receipts.process(state, prepared);
+      return receipts.process(state, prepared, once);
     });
   }
 
@@ -186,23 +207,24 @@ window.cashbookPlatform = (() => {
     notify = emit;
     switch (action) {
       case "settings": {
-        const apiKey = await hasKey();
-        return store.read(s => ({ apiKey, sessionKey: !call, legacy: false, version: call ? "1.3.2 · iOS" : "1.3.2 · 主屏幕版",
+        const keyState = await credential();
+        return store.read(s => ({ ...keyState, legacy: false, version: call ? "1.4.0 · iOS" : "1.4.0 · 主屏幕版",
           quick: true, shortcut: receipts.options(s), pending: receipts.pending(s),
           categories: ledger.categories(s), ...ledger.overview(s) }));
       }
+      case "credential": return credential();
       case "quickState": return store.read(receipts.options);
       case "quickConfigure":
         if (args.enable && !(await hasKey())) throw new Error("请先设置 DeepSeek 密钥");
-        return store.write(s => (s.shortcut = { seconds: receipts.options(s).seconds, enabled: args.enable === true }));
+        return store.write(s => (s.shortcut = { seconds: receipts.options(s).seconds, enabled: args.enable === true, change: ledger.id() }));
       case "quickBackground": {
         if (!call) throw new Error("后台记账需要 iOS 原生版");
         if (args.enable && !(await hasKey())) throw new Error("请先填写 DeepSeek 密钥");
         return store.write(s => {
           const { enabled, seconds } = receipts.options(s);
-          if (!enabled && args.enable) throw new Error("请先开启截图记账");
+          if (!enabled && args.enable && args.both !== true) throw new Error("请先开启截图记账");
           const background = args.enable ? { background: true, activation: ledger.id() } : {};
-          return (s.shortcut = { enabled, seconds, ...background });
+          return (s.shortcut = { enabled: enabled || !!args.enable, seconds, ...background, change: ledger.id() });
         });
       }
       case "shortcutStatus":
@@ -212,7 +234,7 @@ window.cashbookPlatform = (() => {
       case "shortcutSettings":
         return call ? call(action, args) : null;
       case "quickDuration":
-        return store.write(s => (s.shortcut = { ...receipts.options(s), seconds: args.seconds === 3 ? 3 : 5 }));
+        return store.write(s => (s.shortcut = { ...receipts.options(s), change: s.shortcut?.change, seconds: args.seconds === 3 ? 3 : 5 }));
       case "quickReview": return store.read(s => receipts.review(s, args.id));
       case "quickDiscard": return store.write(s => receipts.discard(s, args.id));
       case "quickFind": return store.read(s => receipts.find(s, args.id));
@@ -231,15 +253,15 @@ window.cashbookPlatform = (() => {
         const value = args.value.trim();
         if (!/^[!-~]{1,256}$/.test(value)) throw new Error("请输入有效的 DeepSeek API 密钥");
         if (call) return call("saveKey", { value });
-        key = value;
+        const remember = el("remember-key").checked;
+        if (remember) persist();
+        await vault.save(value, remember);
         return true;
       }
       case "clearKey":
-        if (call) {
-          await store.write(s => { s.shortcut = { enabled: false, seconds: receipts.options(s).seconds }; });
-          return call("clearKey");
-        }
-        key = "";
+        await store.write(s => { s.shortcut = { enabled: false, seconds: receipts.options(s).seconds, change: ledger.id() }; });
+        if (call) return call("clearKey");
+        await vault.clear();
         return true;
       case "pricing":
         if (call) return call("pricing");

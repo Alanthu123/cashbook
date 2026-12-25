@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f4f8f6">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src blob:; form-action 'none'; base-uri 'none'; object-src 'none'; connect-src 'self' https://api.deepseek.com; manifest-src 'self'; worker-src 'self'">
+  <meta name="theme-color" content="#fffbf4">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; media-src blob:; form-action 'none'; base-uri 'none'; object-src 'none'; connect-src 'self' https://api.deepseek.com; manifest-src 'self'; worker-src 'self'">
   <title>Cashbook</title>
   <meta name="referrer" content="no-referrer">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -25,14 +25,23 @@
   <script src="api.js" defer></script>
   <script src="media.js" defer></script>
   <script src="storage.js" defer></script>
+  <script src="vault.js" defer></script>
   <script src="platform.js" defer></script>
   <script src="shortcut.js" defer></script>
+  <script src="journal.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
   <main>
     <header class="header">
-      <div class="brand"><img src="logo.png" width="30" height="30" alt=""><h1>Cashbook</h1></div>
+      <div class="brand"><svg class="kitty-logo" viewBox="0 0 52 48" aria-hidden="true" stroke="#4e3327" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round">
+ <path fill="#fffcf3" d="M4 23Q3 15 7 5Q8 2 12 4L20 10Q26 9 32 10L41 4Q45 2 46 7L48 22C56 50-3 51 4 23Z"/>
+ <path stroke="none" fill="#ffae54" d="M5 22Q5 14 8 6Q9 4 12 6L20 12Q20 21 5 22Z"/>
+ <path stroke="none" fill="#906346" d="M33 11L42 5Q44 4 45 8L47 21Q34 21 33 11Z"/>
+ <path d="M16 23v2m20-2v2M21 28q2 4 5 0q3 4 5 0" fill="none"/>
+ <path d="M10 29h3m26 0h3" stroke="#ffab91" stroke-width="3.4"/>
+</svg>
+<h1>Cashbook</h1></div>
       <div class="actions">
         <button id="storage" class="quiet icon-button" data-icon="database" aria-label="存储"><span>存储</span></button>
         <button id="settings" class="quiet icon-button" data-icon="settings" aria-label="设置"><span>设置</span></button>
@@ -43,8 +52,11 @@
       <button id="hide-install" class="quiet icon-button" data-icon="close" aria-label="关闭安装提示"></button>
     </aside>
     <section class="summary" aria-label="月度账本">
-      <div class="summary-header">
-        <span id="summary-label">月度支出</span>
+      <svg class="land" viewBox="0 0 500 110" preserveAspectRatio="none" aria-hidden="true">
+ <path d="M0 110Q67 94 116 68Q205 21 309 55T500 12V110Z" fill="#fff4c9" opacity=".5"/>
+ <path d="M66 110Q204 68 296 80Q391 89 500 55V110Z" fill="#fff5d1" opacity=".72"/>
+</svg><div class="summary-header">
+        <div class="expense-title"><span id="summary-label">月度支出</span><span id="count">0 笔</span></div>
         <div class="month-nav">
           <button class="quiet" id="prev" aria-label="上个月" data-icon="prev"></button>
           <label class="month-select"><span id="month-text"></span><input id="month" min="1900-01" max="9999-12" type="month" aria-label="账单月份"></label>
@@ -52,12 +64,12 @@
         </div>
       </div>
       <strong id="out" class="total">¥0.00</strong>
-      <div class="summary-footer"><span id="income-line">收入 <b id="in">¥0.00</b></span><span id="net-line">结余 <b id="net">¥0.00</b></span><span id="count">0 笔</span></div>
+      <div class="summary-footer"><span id="income-line">收入 <b id="in">¥0.00</b></span><span id="net-line">结余 <b id="net">¥0.00</b></span></div>
     </section>
     <section class="primary-actions" aria-label="记账方式">
-      <button id="manual" class="primary" data-icon="add">手动记账</button>
-      <button id="voice" data-icon="mic">语音记账</button>
-      <button id="photos" data-icon="photo">图片导入</button>
+      <button id="manual" class="primary"><span class="sticker"><svg viewBox="0 0 38 36" aria-hidden="true"><path d="M9 6h17q3 0 3 3v22H8a3 3 0 0 1-3-3V10q0-4 4-4Z" fill="#ffbf53"/><path d="M28 26H9c-5 0-5 6 0 6h19Z" fill="#fffefa"/><path d="M10 7v15" stroke="#ffedaa"/><path d="M15 21l2-6L29 3q4-2 6 4L23 19Z" fill="#fff6db"/><path d="m26 6 5 5m-14 4 6 4"/><path d="m19 21-4 1 1-4" fill="#794523"/></svg></span>手动记账</button>
+      <button id="voice"><span class="sticker"><svg viewBox="0 0 38 36" aria-hidden="true"><rect x="11" y="3" width="14" height="21" rx="7" fill="#76d4ae"/><path d="M6 16a12 12 0 0 0 24 0M18 28v5m-5 0h10"/><path d="M15 9v6" stroke="#edfff6" stroke-width="2.6"/><path d="M25 11h-4m4 5h-4"/></svg></span>语音记账</button>
+      <button id="photos"><span class="sticker"><svg viewBox="0 0 38 36" aria-hidden="true"><rect x="4" y="6" width="28" height="25" rx="5" fill="#ede7ff"/><circle cx="13" cy="14" r="3" fill="#ffcc56"/><path d="m4 25 7-5q2-1 4 1l2 2 6-7q2-2 4 0l5 5v5q0 5-5 5H9q-5 0-5-5Z" fill="#b59aec"/><path d="m17 23 3 3"/></svg></span>图片导入</button>
     </section>
     <div id="shot-home" hidden>
       <button id="shot-start" class="quiet">
@@ -72,11 +84,8 @@
       <span id="quick-count"></span><span>去核对 ›</span>
     </button>
 
-    <aside id="migrate" hidden>
-      <div><b>已有 Cashbook 账本？</b><p>在原版「设置」导出 JSON，再选择备份文件。导入会跳过相同记录，保留已有流水。</p></div>
-      <button id="import-home" data-icon="import">导入备份</button>
-    </aside>
-    <section aria-label="流水">
+
+    <section class="ledger" aria-label="流水">
       <div class="ledger-header ledger-tools">
         <div class="views" role="group" aria-label="查看方式">
           <button id="list-view" aria-pressed="true" data-icon="list">流水</button>
@@ -89,16 +98,58 @@
           <button id="stats" class="quiet" data-icon="chart" aria-label="分类统计">统计</button>
         </div>
       </div>
+      <div class="sticker-tools">
+        <div class="calendar-top" id="calendar-tools" hidden><h3 id="calendar-heading">每日支出</h3><button type="button" id="calendar-collection" class="quiet"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/><rect x="7" y="6" width="14" height="16" rx="2.5"/><path d="m14 10 1.3 2.7L18 14l-2.7 1.3L14 18l-1.3-2.7L10 14l2.7-1.3z"/></svg>收集图鉴</button><button id="today" class="quiet">回到今天</button></div>
+
+
+      </div>
       <section id="calendar" aria-label="每日支出日历" hidden>
-        <div class="calendar-top"><h3 id="calendar-heading">每日支出</h3><button id="today" class="quiet">回到今天</button></div>
         <div class="week" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
         <div id="dates" class="dates"></div>
       </section>
       <div id="entries" class="entries"></div>
-      <p id="empty" class="empty">这个月还没有流水。点「手动记账」开始。</p>
+      <div class="empty-state"><svg class="little-book" viewBox="0 0 144 96" aria-hidden="true">
+ <ellipse cx="70" cy="83" rx="47" ry="5" stroke="none" fill="#f4ece0"/>
+ <g stroke="#765037" stroke-width="2.5" fill="#fffaf0">
+  <g transform="rotate(-8 63 50)">
+   <rect x="34" y="16" width="57" height="65" rx="8" fill="#ffbe54"/>
+   <rect x="35" y="11" width="56" height="65" rx="7" fill="#fff2ce"/>
+   <path d="M44 12v62" stroke="#f7d49b" stroke-width="2"/>
+   <path d="M72 11v17l6-4 6 4V11Z" fill="#ff9877"/>
+   <path d="M31 24h8m-8 13h8m-8 13h8m-8 13h8" stroke-width="4"/>
+   <path d="M54 42v2m22-2v2m-15 3q4 5 8 0" fill="none" stroke-width="3"/>
+   <path d="M50 48h4m22 0h4" stroke="#ffab92" stroke-width="3.5"/>
+   <path d="M54 60h23m-23 6h16" stroke="#ebc888"/>
+  </g>
+  <g transform="rotate(29 102 49)">
+   <path d="M96 29q0-6 6-6t6 6v40l-6 12-6-12Z" fill="#ffbe50"/>
+   <path d="M96 32v-4q0-5 6-5t6 5v4Z" fill="#ff9d88"/>
+   <path d="M96 68q6-3 12 0l-6 13Z"/>
+   <path d="M102 78v2" stroke-width="4"/>
+   <path d="M100 39v22" stroke="#fff0aa"/>
+  </g>
+  <path d="M18 21q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9Zm101 35q1 6 6 7-5 1-6 7-1-6-6-7 5-1 6-7Z" fill="#ffdc63" stroke="#efad39" stroke-width="1.6"/>
+  <path d="M91 6l3 5m9-5-2 6m-83 50 6-3" stroke="#ffbb5d" stroke-width="3.5"/>
+ </g>
+</svg>
+<p id="empty" class="empty">这个月还没有流水。点「手动记账」开始。</p></div>
       <button id="more" class="quiet more" hidden>加载更多</button>
+      <aside id="migrate" hidden>
+      <div><b>已有 Cashbook 账本？</b><p>在原版「设置」中导出 JSON，再到这里导入。重复流水会自动跳过。</p></div>
+      <button id="import-home" data-icon="import">导入备份</button>
+    </aside>
     </section>
   </main>
+
+  <dialog id="journal-dialog" aria-labelledby="journal-title">
+    <header class="sheet-header"><h2 id="journal-title">本月动物图鉴</h2><button data-close class="quiet">关闭</button></header>
+    <div class="sheet-body">
+      <div id="journal-summary"></div>
+      <p class="caption">每个有流水的日子印一枚章，按当天支出最多的分类选择。点亮的动物可以带你回到对应日期。</p>
+      <div id="journal-cards"></div>
+      <p class="message" role="status"></p>
+    </div>
+  </dialog>
 
   <dialog id="settings-dialog" aria-labelledby="settings-title">
     <header class="sheet-header"><h2 id="settings-title">设置</h2><button data-close class="quiet">关闭</button></header>
@@ -108,6 +159,7 @@
         <span>截图记账</span><span>操作按钮与快捷指令 ›</span>
       </button>
 
+      <button class="quiet" id="journal-book">本月动物图鉴 ›</button>
       <div class="backup">
         <h3>账本备份</h3>
         <p class="caption" id="backup-help">账本保存在本机。请定期导出 JSON，备份只含已入账流水，不含密钥或待核对草稿。导入会跳过相同记录。</p>
@@ -115,6 +167,10 @@
       </div>
       <form id="key-form" class="stack">
         <label>DeepSeek API 密钥<input id="key" type="password" autocomplete="off" spellcheck="false" maxlength="256" placeholder="sk-…"></label>
+        <div id="key-choice" hidden>
+          <label class="check"><input type="checkbox" id="remember-key" checked> 在这台设备加密保存</label>
+          <p class="caption">仅限当前网站或主屏幕入口。清除网站数据、无痕浏览或更换入口可能需要重新填写。请只在自己的设备上保存。</p>
+        </div>
         <p id="key-state" class="caption">使用图片、语音或自动汇率时需要填写密钥。</p>
         <div class="actions"><button class="primary" type="submit">保存密钥</button><button id="clear-key" type="button" class="quiet" hidden>移除</button></div>
       </form>
@@ -140,7 +196,9 @@
         <div class="shot-heading"><h3 id="quick-state">尚未开启</h3><span class="shot-edition"></span></div>
         <p id="shot-consent"></p>
         <p>明确的单笔人民币收支会自动入账。存疑、多笔或疑似重复时先让你核对。</p>
-        <p>截图可能含姓名、余额和订单号。请避开密码、验证码和聊天页面。Cashbook 不保存原图。</p>
+        <p>图片可能含姓名、余额或订单号，请避开敏感页面。Cashbook 不保存原图。</p>
+        <button id="shot-test">测试快捷指令 · 不上传</button>
+        <button id="start-background" class="primary" hidden>同意并开启后台截图记账</button>
         <button id="quick-enable" class="primary" hidden>同意并开启</button>
         <button id="quick-key" hidden>去填写 DeepSeek 密钥</button>
         <p class="message" role="status"></p>
@@ -149,7 +207,7 @@
         <div class="shot-heading"><h3>在付款页面记账</h3><span id="background-state">未开启</span></div>
         <p>运行「用 Cashbook 后台记账」时，截图会发给 DeepSeek。明确的单笔自动保存，点结果横幅可修改。开启后会申请通知权限，后台请求发出后无法在应用内取消。</p>
         <button id="background-enable" hidden>同意并开启后台记账</button>
-        <p id="background-hint">请先在上方填写密钥并开启截图记账。</p>
+        <p id="background-hint">未开启时，每次会在发送截图前询问。需先保存密钥。</p>
         <div class="banner-card" aria-label="示例通知">
           <img src="logo.png" width="30" height="30" alt="">
           <div><strong id="background-sample">已记一笔支出</strong><small>点按修改这笔流水</small></div>
@@ -170,10 +228,14 @@
         </div>
         <p>第一步搜索「截屏」或「截取屏幕快照」（Take Screenshot）。不用添加「存储到相簿」。</p>
         <p id="shot-input"></p>
+        <details id="shot-permission"><summary>想先询问，或系统拒绝了截屏？</summary>
+          <p id="shot-before"></p>
+          <p>若系统已拒绝，在「快捷指令」里编辑该指令，打开「详细信息 → 隐私」，若有「重置隐私」可重置后手动运行并按提示授权。系统没有把图传入时，Cashbook 无法替你截屏。受保护页面请改为手动记账。</p>
+        </details>
         <details id="shot-alternative" hidden><summary>想让 Cashbook 自动打开？</summary>
           <p>将第二步改为「用 Cashbook 记账」。这样会打开应用，不需要复制粘贴。只想留在当前页面，请用带「后台」的动作。两种动作只选一个。</p>
         </details>
-        <details><summary id="shot-question"></summary><p id="shot-answer"></p><p><a href="https://github.com/Alanthu123/cashbook/releases/tag/ios-v1.3.2" target="_blank" rel="noopener noreferrer">下载原生版和 Windows 试装教程 ↗</a></p></details>
+        <details><summary id="shot-question"></summary><p id="shot-answer"></p><p><a href="https://github.com/Alanthu123/cashbook/releases/tag/ios-v1.4.0" target="_blank" rel="noopener noreferrer">下载原生版和 Windows 试装教程 ↗</a></p></details>
       </section>
       <section class="shot-step">
         <h3>绑定 iPhone 操作按钮</h3>
@@ -186,7 +248,7 @@
         <h3>在付款或收款详情页长按</h3>
         <p id="shot-use"></p>
         <p>首页「待核对」可查看未入账草稿。无法截屏时请手动记账。</p>
-        <button id="shot-test">测试快捷指令 · 不上传</button>
+        <button id="shot-retry">选择一张截图 · 先预览</button>
       </section>
       <section class="shot-options">
         <div class="shot-heading"><h3>应用内顶部提示</h3>
@@ -198,6 +260,17 @@
         <p>仅影响应用内提示。前台识别时点提示可取消入账，已发出的请求可能计费。入账后点金额可修改，提示消失后也能点流水编辑。</p>
       </section>
     </div>
+  </dialog>
+
+  <input id="once-file" type="file" accept="image/*" hidden>
+  <dialog id="once-dialog" aria-labelledby="once-title">
+    <header class="sheet-header"><h2 id="once-title">仅这一次，用这张截图记账？</h2><button data-close class="quiet" id="once-cancel">取消</button></header>
+    <div class="sheet-body stack">
+      <img id="once-preview" alt="本次截图预览">
+      <p class="caption">将这张图片与分类发给 DeepSeek，识别会计费。明确单笔自动入账，存疑先核对。不保存原图，也不会更改自动发送设置。</p>
+      <p class="message" role="status"></p>
+    </div>
+    <footer class="sheet-footer"><button id="once-send" class="primary">仅本次发送并记账</button></footer>
   </dialog>
 
   <dialog id="shot-dialog" aria-labelledby="shot-title">

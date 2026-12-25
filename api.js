@@ -115,8 +115,8 @@ const CashbookAPI = (() => {
       const choices = await categories();
       const body = requestBody(choices, instructions, user, history);
       const now = Date.now();
-      beforeSend?.();
-      const answer = await send("/chat/completions", body);
+      if (beforeSend) await beforeSend();
+      const answer = await send("/chat/completions", body, beforeSend);
       await log(flash(now, kind, answer?.usage));
       return parseAnswer(answer, choices, limit, checkReceipt);
     }
