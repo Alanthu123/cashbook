@@ -1,0 +1,24 @@
+/* Use the existing Android setup and system-recovery panels. */
+#quick-home { display:flex; align-items:center; gap:8px; width:100%; margin:0 0 14px; color:#705031;
+  border:1px solid #f0e5d4; border-radius:14px; background:#fcf4e5; padding:8px 12px; font-size:13px }
+#quick-home svg { stroke:#a76a15; width:20px; height:20px }
+#quick-home svg path:last-child { fill:#ffc548 }
+#quick-home small { margin-left:auto; font-size:12px; color:#79542e; font-weight:500 }
+#quick-dialog .quick-health, #quick-dialog .quick-guide { border-color:var(--rule); background:#fff }
+#quick-dialog .quick-health.needs-check { background:#fff5df; border-color:#efc479 }
+#quick-dialog .quick-guide summary, #quick-dialog .quick-health h3 { color:var(--ink) }
+#quick-dialog .quick-body .quick-stamp { color:var(--sub); font-size:12px }
+#quick-dialog .quick-body .quick-checks { color:var(--sub) }
+#quick-dialog .quick-checks > div { background:#faf4e8 }
+#quick-dialog .quick-checks strong { color:var(--mint) }
+#quick-dialog .quick-checks strong.needs-check { color:#a34a12 }
+#quick-dialog .quick-alternate { background:#fff8e4 }
+#quick-dialog .quick-duration button[aria-pressed=true] { color:#50361c; background:var(--gold) }
+#quick-dialog .quick-link-row { gap:7px }
+#quick-dialog .quick-link-row button { padding-inline:8px }
+#quick-dialog .quick-box button { margin-top:5px }
+#quick-dialog .quick-body p.message.error { color:#a43330 }
+@media(max-width:360px) {
+ #quick-home { padding-inline:9px; gap:6px }
+ #quick-dialog .quick-link-row button { font-size:13px }
+}

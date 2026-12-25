@@ -45,7 +45,7 @@ public class ReceiptTriggerActivity extends Activity {
             Button prompt = new Button(this);
             prompt.setText("Cashbook · 点此截屏并识别");
             prompt.setAllCaps(false);
-            prompt.setTextColor(0xff10543e);
+            prompt.setTextColor(0xff54341f);
             WindowManager.LayoutParams layout = getWindow().getAttributes();
             layout.y = Math.round(40 * getResources().getDisplayMetrics().density);
             getWindow().setAttributes(layout);

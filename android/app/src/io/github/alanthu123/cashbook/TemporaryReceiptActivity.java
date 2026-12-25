@@ -188,7 +188,7 @@ public final class TemporaryReceiptActivity extends Activity implements OneFrame
             view.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(large ? 590 : 240)));
         });
         card.addView(preview, new LinearLayout.LayoutParams(-1, dp(240)));
-        text("点图可放大查看，取消后丢弃本次截图", 12, 0xff557467, false).setGravity(Gravity.CENTER);
+        text("点图可放大查看，取消后丢弃本次截图", 12, 0xff805e45, false).setGravity(Gravity.CENTER);
         button("确认发送给 DeepSeek", true, this::send);
         button("取消并丢弃", false, this::dismiss);
     }
@@ -259,8 +259,8 @@ public final class TemporaryReceiptActivity extends Activity implements OneFrame
         scroll.setBackground(surface);
         scroll.setClipToOutline(true);
         scroll.addView(card, new ScrollView.LayoutParams(-1, -2));
-        text(title, 19, 0xff103d32, true);
-        if (body != null) text(body, 14, 0xff465d56, false);
+        text(title, 19, 0xff4b311f, true);
+        if (body != null) text(body, 14, 0xff6c5343, false);
         setContentView(scroll);
         int space = getResources().getDisplayMetrics().widthPixels - dp(32);
         getWindow().setLayout(Math.max(1, Math.min(space, dp(360))), WindowManager.LayoutParams.WRAP_CONTENT);
@@ -284,13 +284,13 @@ public final class TemporaryReceiptActivity extends Activity implements OneFrame
         button.setText(title);
         button.setTextSize(15);
         button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        button.setTextColor(primary ? Color.WHITE : 0xff145341);
+        button.setTextColor(primary ? 0xff442f20 : 0xff6e4825);
         button.setMinHeight(dp(46));
         button.setPadding(dp(10), dp(8), dp(10), dp(8));
         button.setAllCaps(false);
         button.setFilterTouchesWhenObscured(true);
         GradientDrawable fill = new GradientDrawable();
-        fill.setColor(primary ? 0xff12664f : 0xffeff5f2);
+        fill.setColor(primary ? 0xffffda72 : 0xfffaf3e7);
         fill.setCornerRadius(dp(14));
         button.setBackground(fill);
         button.setOnClickListener(view -> {

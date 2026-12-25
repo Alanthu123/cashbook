@@ -181,6 +181,19 @@ final class LocalLedger extends SQLiteOpenHelper {
             range += category.equals(ExpenseCategories.UNCLASSIFIED) ? "(category = '' OR category = ?)" : "category = ?";
         }
         SQLiteDatabase db = getReadableDatabase();
+        // Display one decoration per real ledger day, independent of filters or pagination.
+        // No schema change, artwork, or derived totals are written to the database.
+        JSONObject mainCategories = new JSONObject();
+        try (Cursor cursor = db.rawQuery("SELECT day, CASE WHEN kind='支出' AND cny_cents>0 " +
+                "THEN COALESCE(NULLIF(category,''),'未分类') ELSE '' END AS section, " +
+                "SUM(CASE WHEN kind='支出' THEN cny_cents ELSE 0 END) AS spent " +
+                "FROM flows WHERE day>=? AND day<? GROUP BY day, section " +
+                "ORDER BY day DESC, spent DESC, section ASC", new String[]{bounds[0], bounds[1]})) {
+            while (cursor.moveToNext()) {
+                String stamp = cursor.getString(0);
+                if (!mainCategories.has(stamp)) mainCategories.put(stamp, cursor.getString(1));
+            }
+        }
         long out = 0;
         long in = 0;
         long count = 0;
@@ -208,7 +221,7 @@ final class LocalLedger extends SQLiteOpenHelper {
         }
         int offset = Math.max(0, Math.min(1000000, page)) * PAGE_SIZE;
         JSONArray rows = queryRows(range, bounds, PAGE_SIZE + " OFFSET " + offset);
-        return new JSONObject().put("rows", rows).put("count", count).put("days", days)
+        return new JSONObject().put("rows", rows).put("count", count).put("days", days).put("mainCategories", mainCategories)
                 .put("more", (day.isEmpty() ? count : dayCount) > offset + rows.length())
                 .put("outCents", out).put("inCents", in);
     }

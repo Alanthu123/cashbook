@@ -29,11 +29,12 @@ if ($versions.versionCode -notmatch '^[1-9][0-9]*$' -or
 $buildTools = Join-Path $SdkRoot "build-tools/$($versions.buildTools)"
 $androidJar = Join-Path $SdkRoot "platforms/android-$($versions.targetSdk)/android.jar"
 $javac = Join-Path $JavaHome 'bin/javac.exe'
+$jar = Join-Path $JavaHome 'bin/jar.exe'
 $aapt = Join-Path $buildTools 'aapt2.exe'
 $d8 = Join-Path $buildTools 'd8.bat'
 $zipalign = Join-Path $buildTools 'zipalign.exe'
 $signer = Join-Path $buildTools 'apksigner.bat'
-foreach ($path in @($androidJar, $javac, $aapt, $d8, $zipalign, $signer)) {
+foreach ($path in @($androidJar, $javac, $jar, $aapt, $d8, $zipalign, $signer)) {
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing Android build tool $path" }
 }
 
@@ -53,7 +54,28 @@ Copy-Item -Path "$PSScriptRoot/app/res/*" -Destination $assets -Recurse
 Copy-Item -LiteralPath "$PSScriptRoot/../mobile/android-icon.png" -Destination "$logoDir/cashbook_logo.png"
 $webAssets = (New-Item -ItemType Directory (Join-Path $stage 'assets')).FullName
 Copy-Item -Path "$PSScriptRoot/app/assets/*" -Destination $webAssets
-Copy-Item -LiteralPath "$PSScriptRoot/../public/logo.png" -Destination "$webAssets/logo.png"
+# Share the journal surface with iOS and the web edition while retaining
+# Android's local native bridge, screenshot service and permissions sheet.
+$mobile = (Resolve-Path -LiteralPath "$PSScriptRoot/../mobile").Path
+$utf8 = [System.Text.UTF8Encoding]::new($false)
+Copy-Item -LiteralPath "$mobile/icon-192.png" -Destination "$webAssets/logo.png"
+Copy-Item -LiteralPath "$mobile/journal.js" -Destination "$webAssets/journal.js"
+Copy-Item -LiteralPath "$mobile/art" -Destination $webAssets -Recurse
+$journalHome = [IO.File]::ReadAllText("$mobile/home.html").Replace('    <!-- shortcut -->',
+    [IO.File]::ReadAllText("$PSScriptRoot/home-shortcut.html").TrimEnd())
+$index = [IO.File]::ReadAllText("$webAssets/index.html")
+$start = $index.IndexOf('  <main>')
+$end = $index.IndexOf('  </main>')
+if ($start -lt 0 -or $end -le $start -or !$journalHome.Contains('id="quick-home"')) { throw 'Home controls changed' }
+$index = $index.Substring(0, $start) + $journalHome.TrimEnd() + $index.Substring($end + '  </main>'.Length)
+$index = $index.Replace("style-src 'self'", "style-src 'self'; font-src 'self'").Replace('#f4f8f6', '#fffbf4')
+$index = $index.Replace('  <script src="app.js" defer></script>', '  <script src="journal.js" defer></script><script src="android-home.js" defer></script><script src="app.js" defer></script>')
+$index = $index.Replace('      <div class="backup">', '      <button class="quiet" id="journal-book">&#26412;&#26376;&#21160;&#29289;&#22270;&#37492; &#8250;</button><div class="backup">')
+if (!$index.Contains('id="journal-book"') -or !$index.Contains('src="journal.js"')) { throw 'Shared interface changed' }
+[IO.File]::WriteAllText("$webAssets/index.html", $index, $utf8)
+$styles = @("$webAssets/app.css", "$mobile/paper.css", "$mobile/journal.css", "$PSScriptRoot/journal.css")
+$css = ($styles | ForEach-Object { [IO.File]::ReadAllText($_) }) -join "`n"
+[IO.File]::WriteAllText("$webAssets/app.css", $css, $utf8)
 Copy-Item -LiteralPath "$PSScriptRoot/../shared/cashbook-prompts.json" -Destination $webAssets
 if (-not $Output) {
     $suffix = if ($UnsignedOnly) { '-unsigned' } else { '' }
@@ -82,8 +104,10 @@ try {
     $javaSources = @(Get-ChildItem -Path "$PSScriptRoot/app/src", $generated -Recurse -File -Filter '*.java' |
         ForEach-Object FullName)
     Invoke-BuildTool $javac (@('-encoding', 'UTF-8', '--release', '8', '-classpath', $androidJar, '-d', $classes) + $javaSources)
-    $classFiles = @(Get-ChildItem -LiteralPath $classes -Recurse -File -Filter '*.class' | ForEach-Object FullName)
-    Invoke-BuildTool $d8 (@('--lib', $androidJar, '--min-api', $versions.minSdk, '--output', $dexDir) + $classFiles)
+    # Avoid the Windows batch command line limit, even inside long checkout paths.
+    $classJar = Join-Path $stage 'classes.jar'
+    Invoke-BuildTool $jar @('cf', $classJar, '-C', $classes, '.')
+    Invoke-BuildTool $d8 @('--lib', $androidJar, '--min-api', $versions.minSdk, '--output', $dexDir, $classJar)
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $archive = [IO.Compression.ZipFile]::Open($unsigned, [IO.Compression.ZipArchiveMode]::Update)
     try {

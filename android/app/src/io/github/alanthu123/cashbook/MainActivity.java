@@ -85,11 +85,11 @@ public final class MainActivity extends Activity {
         vault = new ApiKeyVault(this);
 
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Color.rgb(245, 250, 247));
+        root.setBackgroundColor(Color.rgb(255, 251, 244));
         setContentView(root);
         configureInsets(root);
         web = new WebView(this);
-        web.setBackgroundColor(Color.rgb(245, 250, 247));
+        web.setBackgroundColor(Color.rgb(255, 251, 244));
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -131,14 +131,18 @@ public final class MainActivity extends Activity {
             Uri url = request.getUrl();
             String path = url.getPath();
             if (!"https".equals(url.getScheme()) || !"appassets.androidplatform.net".equals(url.getHost()) ||
-                    path == null || !path.matches("/assets/(index\\.html|app\\.js|daily\\.js|drafts\\.js|quick\\.js|app\\.css|logo\\.png)")) {
+                    path == null || !path.matches("/assets/(index\\.html|app\\.js|daily\\.js|drafts\\.js|quick\\.js|" +
+                            "android-home\\.js|journal\\.js|app\\.css|logo\\.png|art/(nunito\\.woff|paper\\.webp|" +
+                            "(panda|bird|rabbit|owl|fox|cat|koala)-(stamp|sticker)\\.webp))")) {
                 return unavailable();
             }
             String name = path.substring("/assets/".length());
             String mime = name.endsWith(".html") ? "text/html" : name.endsWith(".js") ? "text/javascript" :
-                    name.endsWith(".css") ? "text/css" : "image/png";
+                    name.endsWith(".css") ? "text/css" : name.endsWith(".woff") ? "font/woff" :
+                    name.endsWith(".webp") ? "image/webp" : "image/png";
             try {
-                return new WebResourceResponse(mime, "UTF-8", 200, "OK",
+                String encoding = mime.startsWith("text/") ? "UTF-8" : null;
+                return new WebResourceResponse(mime, encoding, 200, "OK",
                         Collections.singletonMap("Cache-Control", "no-store"), getAssets().open(name));
             } catch (java.io.IOException missing) {
                 return unavailable();
@@ -184,8 +188,7 @@ public final class MainActivity extends Activity {
             switch (action) {
                 case "clearKey":
                     if (QuickAccess.enabled(this)) QuickAccess.configure(this, false);
-                    vault.clear();
-                    reply(id, true);
+                    execute(id, () -> { vault.clear(); return true; });
                     return;
                 case "quickState":
                     reply(id, QuickAccess.state(this));

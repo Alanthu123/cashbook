@@ -57,21 +57,26 @@ final class ReceiptPill {
         panel.setGravity(Gravity.CENTER_VERTICAL);
         panel.setPadding(dp(13), dp(9), dp(16), dp(9));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xff102e26);
+        bg.setColor(0xff51372b);
         bg.setCornerRadius(dp(32));
         panel.setBackground(bg);
         panel.setElevation(dp(6));
         ImageView logo = new ImageView(context);
         logo.setImageResource(R.drawable.cashbook_logo);
+        GradientDrawable badge = new GradientDrawable();
+        badge.setColor(0xffffe39d);
+        badge.setCornerRadius(dp(9));
+        logo.setBackground(badge);
+        logo.setClipToOutline(true);
         panel.addView(logo, new LinearLayout.LayoutParams(dp(34), dp(34)));
         LinearLayout labels = new LinearLayout(context);
         labels.setOrientation(LinearLayout.VERTICAL);
         labels.setPadding(dp(9), 0, dp(9), 0);
         labels.addView(text(title, Color.WHITE, 15, true));
-        labels.addView(text("Cashbook · " + hint, 0xffc1e4d6, 12, false));
+        labels.addView(text("Cashbook · " + hint, 0xffffde8e, 12, false));
         panel.addView(labels);
         if (action != null) {
-            panel.addView(text("›", 0xffc1e4d6, 24, false));
+            panel.addView(text("›", 0xffffde8e, 24, false));
             panel.setFilterTouchesWhenObscured(true);
             panel.setContentDescription(title + "，" + hint);
             panel.setOnClickListener(v -> {
