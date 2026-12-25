@@ -3,7 +3,7 @@
   <h1>Cashbook · 随手账本</h1>
   <p>一笔收支，确认金额和方向就能记。打开日历，看看每天花了多少。</p>
   <p>
-    <a href="https://github.com/Alanthu123/cashbook/releases/download/android-v1.3.3/Cashbook-Android-1.3.3.apk"><strong>下载 Android 1.3.3</strong></a>
+    <a href="https://github.com/Alanthu123/cashbook/releases/download/android-v1.4.0/Cashbook-Android-1.4.0.apk"><strong>下载 Android 1.4.0</strong></a>
     &nbsp; · &nbsp;
     <a href="https://alanthu123.github.io/cashbook/"><strong>iPhone 主屏幕版 1.4.0</strong></a>
     &nbsp; · &nbsp;
@@ -13,7 +13,7 @@
 
 > **iPhone 1.4.0**　原生版长按操作按钮，在付款页记账。可以逐次确认发送，也可开启后台记账，点结果横幅再修改。网页版可在原入口加密保存密钥。[图文教程](https://github.com/Alanthu123/cashbook/releases/download/ios-v1.4.0/Cashbook-iPhone-1.4.0-Guide.pdf) · [转发简图](https://github.com/Alanthu123/cashbook/releases/download/ios-v1.4.0/Cashbook-iPhone-1.4.0-QuickStart.png) · [发布与校验](https://github.com/Alanthu123/cashbook/releases/tag/ios-v1.4.0)
 >
-> **Android 1.3.3 正式版**　1.4.0 已编译，正在等待签名和升级验证，下载链接仍指向 1.3.3。　解锁后触发时会先检查截图服务。服务不可用时，可在付款页临时截一张，预览后再发送。1.3 和 1.3.1 正式版可直接更新。1.2 请先备份迁移。[荣耀设置简图](docs/mobile/android-quick-133.png) · [详细设置](android/README.md#荣耀锁屏后失效) · [升级步骤](#迁移与备份) · [发布与校验](https://github.com/Alanthu123/cashbook/releases/tag/android-v1.3.3)
+> **Android 1.4.0**　同款手账首页、动物图鉴和单笔核对。保留荣耀快捷入口和临时截一张。1.3、1.3.1 和 1.3.3 正式版可直接更新。1.2 请先备份迁移。[荣耀设置简图](docs/mobile/android-quick-140.png) · [详细设置](android/README.md#荣耀锁屏后失效) · [升级步骤](#迁移与备份) · [发布与校验](https://github.com/Alanthu123/cashbook/releases/tag/android-v1.4.0)
 
 | 按日期看明细 | 点日历看当天 | 核对金额和收支 |
 | :--: | :--: | :--: |
@@ -24,12 +24,12 @@
 ## 选择安装方式
 
 <p align="center">
-  <img src="docs/mobile/install.png" width="740" alt="用手机相机扫码，左侧下载 Android 1.3.3 APK，右侧用 Safari 打开 iPhone 主屏幕版">
+  <img src="docs/mobile/install.png" width="740" alt="用手机相机扫码，左侧下载 Android 1.4.0 APK，右侧用 Safari 打开 iPhone 主屏幕版">
 </p>
 
 | 设备 | 安装 | 数据和密钥 |
 | --- | --- | --- |
-| Android 8.0 及以上 | [下载签名 APK](https://github.com/Alanthu123/cashbook/releases/download/android-v1.3.3/Cashbook-Android-1.3.3.apk)。截图记账需要 Android 11 及以上 | 账本存入手机 SQLite，密钥使用 Android Keystore 加密 |
+| Android 8.0 及以上 | [下载签名 APK](https://github.com/Alanthu123/cashbook/releases/download/android-v1.4.0/Cashbook-Android-1.4.0.apk)。截图记账需要 Android 11 及以上 | 账本存入手机 SQLite，密钥使用 Android Keystore 加密 |
 | iPhone 日常使用 | 在 Safari [打开 Cashbook](https://alanthu123.github.io/cashbook/)，点「分享 → 添加到主屏幕」，从桌面图标启动 | 当前入口用 IndexedDB 保存账本和独立加密的密钥。可取消勾选，改为仅本次使用 |
 | iPhone 原生版 · iOS 16 及以上 | [Windows 试装包](https://github.com/Alanthu123/cashbook/releases/download/ios-v1.4.0/Cashbook-iPhone-1.4.0-Windows.zip)，含未签名 IPA 和教程。首次在电脑连接手机，由机主签名，普通账户通常 7 天续签一次 | 本机账本受 iOS 文件保护，密钥保存在钥匙串。与主屏幕版分开存储 |
 
@@ -113,8 +113,9 @@
 - **记账**　单笔人民币突出金额和收支方向，自动带入可修改的默认值。金额留空会标红，识别存疑会标出建议。重复、多笔和需换汇的交易仍需详细核对。
 - **iPhone 原生版**　新增可选的截屏前询问、后台逐次确认、前台单张预览和一键开启后台记账。保存后回读钥匙串，锁屏暂时读不到时提示解锁。
 - **网页版**　从仅在内存暂存改为默认在当前入口加密保存，保留仅本次使用选项。支持恢复到前台后重查、跨标签更新和失败提示，不影响本机手动记账。
+- **Android**　同步新版图标、手账和核对界面，验证密钥写入，保留原应用 ID、正式签名和荣耀快捷方式。1.3.3 正式版可覆盖升级，无新增系统权限。
 
-[iPhone 1.4.0 试装与校验](https://github.com/Alanthu123/cashbook/releases/tag/ios-v1.4.0) · [iPhone 构建](https://github.com/Alanthu123/cashbook/actions/runs/51823673159) · [网页版](https://alanthu123.github.io/cashbook/)
+[iPhone 1.4.0 试装与校验](https://github.com/Alanthu123/cashbook/releases/tag/ios-v1.4.0) · [iPhone 构建](https://github.com/Alanthu123/cashbook/actions/runs/51823673159) · [网页版](https://alanthu123.github.io/cashbook/) · [Android 1.4.0 安装与校验](https://github.com/Alanthu123/cashbook/releases/tag/android-v1.4.0) · [安卓签名记录](https://github.com/Alanthu123/cashbook/actions/runs/51826978063)
 
 ### 1.3.3　Android 锁屏后的快捷记账　2026-12-23
 
@@ -186,7 +187,7 @@
 - [共享手机界面](android/app/assets) · [本地账本和离线构建](mobile) · [识别提示词](shared/cashbook-prompts.json)
 - [iPhone 模拟器构建记录](https://github.com/Alanthu123/cashbook/actions/runs/50486785801) · [1.3 校验文件](https://github.com/Alanthu123/cashbook/releases/download/mobile-v1.3/SHA256SUMS.txt)
 
-1.4.0 通过 23 项移动端规则和 Android 设置测试。WebKit 和 Chrome 验证了从 1.3.2 升级、离线记账、重启后读取密钥、多页面切换、删除与异常提示。iPhone 模拟器验证了应用意图、单次授权、取消、自动入账、重复草稿、重启和通知跳转。验证使用合成数据和模拟响应，未以真实支付页或个人密钥测试。手机实体键、荣耀隔夜管理和 iOS 通知样式仍需在相应设备上验证。
+1.4.0 通过 23 项移动端规则和 Android 设置测试。WebKit 和 Chrome 验证了从 1.3.2 升级、离线记账、重启后读取密钥、多页面切换、删除与异常提示。iPhone 模拟器验证了应用意图、单次授权、取消、自动入账、重复草稿、重启和通知跳转。Android 16 模拟器用 1.3.3 和 1.4.0 正式包验证覆盖升级，测试流水、金额及密钥状态保留。验证使用合成数据和模拟响应，未以真实支付页或个人密钥测试。手机实体键、荣耀隔夜管理和 iOS 通知样式仍需在相应设备上验证。
 
 1.3.3 通过 4 项 Android 设置测试和 17 项移动端规则测试。在 Android 16 模拟器上使用 1.3.1 与 1.3.3 正式包验证了覆盖升级，测试流水、已保存密钥状态、原服务授权、应用快捷入口与 3 秒提示设置保留。正式包另验证了从控制中心打开临时截图、停止共享与取消预览。用断网测试包、虚构画面和模拟识别响应检查深度待机、延迟重连、临时截图、取消、受保护页面、重复交易和结果跳转。未验证荣耀真机隔夜策略、实体键和实际支付页，也没有使用真实 API 进行本次回归。
 

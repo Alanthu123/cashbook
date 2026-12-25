@@ -1,17 +1,17 @@
-# Cashbook · 随手账本 Android 1.3.3
+# Cashbook · 随手账本 Android 1.4.0
 
-[下载正式 APK](https://github.com/Alanthu123/cashbook/releases/download/android-v1.3.3/Cashbook-Android-1.3.3.apk) · [主说明与更新历史](../README.md) · [发布与校验值](https://github.com/Alanthu123/cashbook/releases/tag/android-v1.3.3)
+[下载正式 APK](https://github.com/Alanthu123/cashbook/releases/download/android-v1.4.0/Cashbook-Android-1.4.0.apk) · [主说明与更新历史](../README.md) · [发布与校验值](https://github.com/Alanthu123/cashbook/releases/tag/android-v1.4.0)
 
 使用 Android 8.0 或更新系统，并保持 Android System WebView 为可用的新版本。手动记账、查看日历与统计无需服务器或密钥。图片、语音、文字整理和自动汇率需要用户自己的 [DeepSeek API 密钥](https://platform.deepseek.com/api_keys)。
 
 ## 安装与迁移
 
-**已安装正式版 1.3 或 1.3.1**　建议先导出一份 JSON 备份。点上方链接下载 1.3.3，打开 APK 选择「更新」。直接覆盖会保留手机上的流水、待核对草稿和原有密钥设置，无需卸载或再导入。如果系统提示签名冲突，请先取消并核对安装来源。
+**已安装正式版 1.3、1.3.1 或 1.3.3**　建议先导出一份 JSON 备份。点上方链接下载 1.4.0，打开 APK 选择「更新」。直接覆盖会保留手机上的流水、待核对草稿和原有密钥设置，无需卸载或再导入。如果系统提示签名冲突，请先取消并核对安装来源。
 
 **从 1.2 或更早版本迁移**
 
 1. 若有旧版账本，请保留旧应用，先在「设置 → 导出 JSON」备份。已保存最新 JSON 可跳过导出。
-2. 安装 1.3.3。新版保持 Cashbook 名称，使用深绿色底白色图案的图标。打开设置可以查看版本。
+2. 安装 1.4.0。新版名为 Cashbook，图标为暖黄色打开的账本和猫爪。打开设置可以查看版本。
 3. 在新版首页点「导入备份」选择 JSON。非空账本从「设置 → 导入 JSON」进入。确认总笔数、日期范围和各月金额后再移除旧版。
 4. 需要识别时，重新填写密钥。密钥经 Android Keystore 加密，不随备份迁移。
 
@@ -21,10 +21,15 @@
 | 1.3 | `io.github.alanthu123.cashbook.daily` | 10300 | 新签名，与原应用并存，通过 JSON 迁移 |
 | 1.3.1 | `io.github.alanthu123.cashbook.daily` | 10301 | 同签名覆盖 1.3，保留应用数据 |
 | 1.3.3 | `io.github.alanthu123.cashbook.daily` | 10303 | 同签名覆盖 1.3 或 1.3.1，保留原开关模式和账本 |
+| 1.4.0 | `io.github.alanthu123.cashbook.daily` | 10400 | 继续使用同一正式签名，可覆盖全部 1.3 系列正式版 |
 
 Android 要求覆盖安装满足应用 ID、签名和版本规则。请长期妥善保存 1.3 系列的签名材料，以便后续正常升级。新签名应用不能读取旧应用的私有目录。若还在使用 1.0 的服务端账本，可先在原网页清除流水筛选，再导出 JSON。
 
 ## 首页与核对
+
+1.4.0 采用暖黄手账首页。点日标题旁的印章或日历的「收集图鉴」查看七种动物。按整天累计支出最多的分类选取，点亮后可跳转到对应日期。当天有流水、没有支出会出现树袋熊，没有流水则不显示印章。
+
+**只核对一笔**　单笔人民币手动记账、截图、图片或编辑时，先看金额，点「支出」或「收入」。点「更多信息」可改名称、日期、分类和备注。普通单笔点一次「确认入账」即可。疑似重复、多个候选和需换汇的记录仍展示详细表单。
 
 「流水」按日显示笔数、支出和收入，点日期可折叠。「日历」每格显示当天支出，点日期查看明细，再选「手动记账」即可补记。金额按人民币分汇总。「统计」支持按分类查看、增添分类，按月切换收支折线图和柱状图。
 
@@ -51,7 +56,7 @@ Android 要求覆盖安装满足应用 ID、签名和版本规则。请长期妥
 
 ### 荣耀锁屏后失效
 
-[查看或保存荣耀手机设置简图](../docs/mobile/android-quick-133.png)
+[查看或保存荣耀手机设置简图](../docs/mobile/android-quick-140.png)
 
 先在 Cashbook「设置 → 截图记账」点「检查状态」。检查只读取安卓提供的状态，不会截图、联网识别或修改系统权限。上次连接和上次断开是应用收到通知时的本地时间，系统直接结束进程时可能没有断开记录。
 
@@ -93,6 +98,8 @@ Android 标准状态不能反映荣耀的全部启动管理设置。菜单以手
 
 ## 数据与计费
 
+1.4.0 保持 Android Keystore 中的原有密钥标识。保存时等待写入完成并读回校验。若读取失败，先解锁并重试，在确认备份有效前不要卸载或清除应用数据。密钥仅当前应用使用，iPhone 和网页版分别设置。
+
 「存储」显示应用本体、应用数据和其中的缓存，合计不重复计算缓存。公共目录里的导出文件、APK 由文件管理器管理。已入账流水放在本机 SQLite，中途待核对草稿单独保存。备份为以下格式，也兼容旧网页输出的流水数组。导入上限为 32 MB。
 
 ```json
@@ -121,16 +128,18 @@ Android 标准状态不能反映荣耀的全部启动管理设置。菜单以手
 
 正式版的 Android 签名用于证明两个安装包来自同一发布者。DeepSeek API 密钥只用于手机上的识别，两者分别管理。合作者开发和发版均无需取得签名文件、口令或个人账本。
 
-1. 合作者提交代码，修改 [version.properties](version.properties)，更新说明并合入 `main`。版本代码按 `主版本 × 10000 + 次版本 × 100 + 补丁` 计算。例如 1.3.3 对应 10303。次版本、补丁各为 0 到 99，正式版代码须高于已发布的全部安卓包。保持应用 ID 和证书指纹不变。
+1. 合作者提交代码，修改 [version.properties](version.properties)，更新说明并合入 `main`。版本代码按 `主版本 × 10000 + 次版本 × 100 + 补丁` 计算。例如 1.4.0 对应 10400。次版本、补丁各为 0 到 99，正式版代码须高于已发布的全部安卓包。保持应用 ID 和证书指纹不变。
 2. 有仓库写入权限的合作者打开 [Actions → Cashbook Android release](https://github.com/Alanthu123/cashbook/actions/workflows/android-release.yml)，点「Run workflow」，选 `main` 和 `publish`。构建任务不接触签名，会检查版本、APK 内的应用 ID 和对应的提交。只测试未签名包可运行下面的本地命令。
 3. 仓库所有者在运行页面核对提交、版本、交付模式和工作流变更。特别检查是否有人增加了读取或传出签名材料的步骤。确认后点「Review deployments」，勾选 `android-release`，点「Approve and deploy」。每次签名都单独审批。对不认识的请求请拒绝。
 4. 通过后，独立的 GitHub 托管执行器只下载该次构建的 APK，校验哈希、应用 ID 和版本，签名并核验公开证书。正常模式会在 [Releases](https://github.com/Alanthu123/cashbook/releases) 创建新标签和 APK，保留既有版本。下载正式包打开并选「更新」即可。选择 `artifact` 时只生成签名产物，供签名后的覆盖测试或联合发版，不会自动创建公开 Release。
 
 正式环境仅允许 `main` 分支，配置仓库所有者为唯一审批人，关闭管理员绕过。签名文件和口令由受保护环境的 Secrets 提供。签名步骤完成后清除临时文件，发布步骤独立执行。请另行妥善保管离线备份，GitHub 不提供已存密钥的明文下载。开发者个人签名、调试包或未签名文件均不能覆盖正式版。
 
-[1.3.3 签名验证记录](https://github.com/Alanthu123/cashbook/actions/runs/51238901818) · [1.3.1 签名验证记录](https://github.com/Alanthu123/cashbook/actions/runs/50498253790) · [工作流源文件](../.github/workflows/android-release.yml)
+[1.4.0 签名验证记录](https://github.com/Alanthu123/cashbook/actions/runs/51826978063) · [1.3.3 签名验证记录](https://github.com/Alanthu123/cashbook/actions/runs/51238901818) · [1.3.1 签名验证记录](https://github.com/Alanthu123/cashbook/actions/runs/50498253790) · [工作流源文件](../.github/workflows/android-release.yml)
 
 ## 构建与验证
+
+1.4.0 正式包已对比 1.3.3 的应用 ID、版本、签名证书和权限。在 Android 16 模拟器覆盖安装后，测试流水、金额和密钥状态保留。未在荣耀真机上验证隔夜策略、实体快捷键和实际支付页。
 
 需要 JDK 21、Android SDK Platform 36 和 Build Tools 36.0.0。构建使用 PowerShell，参数来自 [version.properties](version.properties)。配置好 `ANDROID_HOME`、`JAVA_HOME` 后，从仓库根目录运行以下命令。
 
@@ -139,6 +148,8 @@ Android 标准状态不能反映荣耀的全部启动管理设置。菜单以手
 ```powershell
 node --test android/quick.test.mjs mobile/test.mjs mobile/receipts.test.mjs mobile/background.test.mjs
 ```
+
+构建脚本将图鉴、纸纹和字体按 Android 使用的正斜杠路径写入安装包，并在对齐后检查全部 17 项资源。若在 Windows 上自行核对 ZIP 条目，需检查原始名称，避免解压工具自动转换路径而漏掉错误。
 
 仅编译和检查 APK，无需正式签名。输出文件不能直接安装。
 
@@ -149,7 +160,7 @@ node --test android/quick.test.mjs mobile/test.mjs mobile/receipts.test.mjs mobi
 具备相应签名的维护者也可在本地构建。
 
 ```powershell
-./android/build.ps1 -KeyStore 'D:/private/cashbook-daily.p12' -Output 'D:/build/Cashbook-Android-1.3.3.apk'
+./android/build.ps1 -KeyStore 'D:/private/cashbook-daily.p12' -Output 'D:/build/Cashbook-Android-1.4.0.apk'
 ```
 
 脚本会提示输入口令，非交互构建可在受保护的环境中注入 `CASHBOOK_ANDROID_SIGNING_PASSWORD`。别名为 `cashbook-android`。脚本检查 APK 对齐、签名和公开证书 SHA-256 指纹。独立构建请使用自己的证书，并在私有的版本配置中更新公开指纹，通过 `-VersionFile` 指定。不要提交签名密钥或口令。后续同系列正式版保持 ID 和签名不变，并递增版本代码。
