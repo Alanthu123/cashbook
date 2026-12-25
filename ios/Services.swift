@@ -57,9 +57,11 @@ enum Vault {
         var q = query
         q[kSecReturnData as String] = true
         var value: CFTypeRef?
-        guard SecItemCopyMatching(q as CFDictionary, &value) == errSecSuccess,
-              let bytes = value as? Data, let key = String(data: bytes, encoding: .utf8) else {
-            throw BookError("请先在设置里填写 DeepSeek API 密钥")
+        let status = SecItemCopyMatching(q as CFDictionary, &value)
+        if status == errSecItemNotFound { throw BookError("请先在设置里填写 DeepSeek API 密钥") }
+        guard status == errSecSuccess, let bytes = value as? Data,
+              let key = String(data: bytes, encoding: .utf8), !key.isEmpty else {
+            throw BookError("钥匙串暂时不可用，请解锁手机后重试。无需重新填写密钥。")
         }
         return key
     }
@@ -70,11 +72,16 @@ enum Vault {
         }
         let fields: [String: Any] = [kSecValueData as String: Data(key.utf8),
              kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly]
-        let status = SecItemUpdate(query as CFDictionary, fields as CFDictionary)
-        if status == errSecSuccess { return }
-        guard status == errSecItemNotFound,
-              SecItemAdd(query.merging(fields, uniquingKeysWith: { _, new in new }) as CFDictionary, nil) == errSecSuccess
-        else { throw BookError("密钥未能保存到钥匙串") }
+        // Preserve the existing service/account on upgrades. Never delete first.
+        var status = SecItemUpdate(query as CFDictionary, fields as CFDictionary)
+        if status == errSecItemNotFound {
+            status = SecItemAdd(query.merging(fields, uniquingKeysWith: { _, new in new }) as CFDictionary, nil)
+            if status == errSecDuplicateItem {
+                status = SecItemUpdate(query as CFDictionary, fields as CFDictionary)
+            }
+        }
+        guard status == errSecSuccess else { throw BookError("密钥未能保存到钥匙串，请解锁后重试") }
+        guard try read() == key else { throw BookError("未能验证已保存的密钥，请重试") }
     }
 
     static func clear() throws {

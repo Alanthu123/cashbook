@@ -49,7 +49,10 @@ enum Smoke {
                 "choices": [["finish_reason": "stop", "message": ["content": receipt]]]]
     }
 
-    static func invokeBackground() async throws -> [String: Any] {
+    private(set) static var approveOnce = false
+    static func invokeBackground(approve: Bool = false) async throws -> [String: Any] {
+        approveOnce = approve
+        defer { approveOnce = false }
         lastAlert = nil
         let intent = BackgroundBookIntent()
         intent.screenshot = IntentFile(data: other, filename: "receipt.png", type: .png)
@@ -158,6 +161,13 @@ enum Smoke {
         id("key-form").requestSubmit();
         await ready(() => !id("clear-key").hidden);
         if (!(await post("settings")).apiKey) return "Keychain write";
+        id("settings-dialog").close();
+        await trigger();
+        await ready(() => id("once-dialog").open);
+        id("once-cancel").click();
+        await ready(() => !id("once-dialog").open && !id("once-preview").hasAttribute("src"));
+        if ((await post("settings")).total !== 0) return "One-shot cancel";
+        id("settings").click();
         id("quick-open").click();
         await ready(() => !id("quick-enable").hidden);
         id("quick-enable").click();
@@ -189,8 +199,9 @@ enum Smoke {
         if (await post("save",{rows}) !== 13) return "Save failed";
         const disabled = await debug("testBackground");
         if (disabled.sends || !disabled.title.includes("未发送")) return "Opt in was skipped " + disabled.title;
+        const alert = await debug("testOnce");
+        if ((await post("settings")).shortcut.background) return "One use changed consent";
         await post("quickBackground", { enable:true });
-        const alert = await debug("testBackground");
         if (alert.kind !== "edit" || alert.sends !== 1 || alert.title !== "已记一笔支出") return "Background save " + JSON.stringify(alert);
         if ((await post("settings")).total !== 15 || document.querySelector("dialog[open]")) return "Unexpected navigation";
         await debug("tapAlert");

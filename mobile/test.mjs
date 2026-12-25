@@ -147,3 +147,17 @@ test("mocked speech, FX, receipt settlement takes priority, no remote IDs accept
   assert.equal(seen[2].low, 2 * 0.39 / 3600);
   assert.equal(seen[3].high, 3 * 3 / 10000);
 });
+
+test("daily stickers follow total spend by category across pages and filters; no empty days are added", async () => {
+  const state = L.empty();
+  const rows = Array.from({ length: 103 }, (_, i) => ({
+    day: i === 0 ? "2024-02-25" : "2024-02-26", name: "测试" + i, flowType: i ? "支出" : "收入",
+    originalMoney: i === 1 ? 99 : 1, currency: "CNY", industryType: i === 1 ? "购物" : "餐饮"
+  }));
+  L.merge(state, await L.preview(rows));
+  const expected = { "2024-02-25": "", "2024-02-26": "餐饮" };
+  for (const args of [{}, { page: 1 }, { category: "购物" }, { day: "2024-02-25" }]) {
+    assert.deepEqual(L.list(state, { month: "2024-02", ...args }).mainCategories, expected);
+  }
+  assert(!L.backup(state).includes("mainCategories"));
+});

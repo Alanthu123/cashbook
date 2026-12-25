@@ -204,7 +204,7 @@ window.CashbookQuick = (() => {
 
   function install() {
     bind("quick-open", setup);
-    bind("quick-enable", () => configure(window.CashbookShortcut ? !quick.enabled : true));
+    bind("quick-enable", () => configure(window.CashbookShortcut ? !settings.shortcut?.enabled : true));
     bind("quick-key", () => {
       $("quick-dialog").close();
       openSettings("保存密钥后再开启截图记账。");

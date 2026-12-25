@@ -8,7 +8,7 @@ const allowed = new Set(assets.map(url));
 
 self.addEventListener("install", event => {
   // Make the next launch use the new files even if a Safari tab stays open.
-  // Keep the current document (including unsaved edits and session key) intact.
+  // Keep the current document (including unsaved edits and any temporary key) intact.
   event.waitUntil(caches.open(name).then(cache =>
     cache.addAll(assets.map(path => new Request(url(path), { cache: "reload" }))))
     .then(() => self.skipWaiting()));

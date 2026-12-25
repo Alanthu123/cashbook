@@ -17,7 +17,9 @@
         <div class="shot-heading"><h3 id="quick-state">尚未开启</h3><span class="shot-edition"></span></div>
         <p id="shot-consent"></p>
         <p>明确的单笔人民币收支会自动入账。存疑、多笔或疑似重复时先让你核对。</p>
-        <p>截图可能含姓名、余额和订单号。请避开密码、验证码和聊天页面。Cashbook 不保存原图。</p>
+        <p>图片可能含姓名、余额或订单号，请避开敏感页面。Cashbook 不保存原图。</p>
+        <button id="shot-test">测试快捷指令 · 不上传</button>
+        <button id="start-background" class="primary" hidden>同意并开启后台截图记账</button>
         <button id="quick-enable" class="primary" hidden>同意并开启</button>
         <button id="quick-key" hidden>去填写 DeepSeek 密钥</button>
         <p class="message" role="status"></p>
@@ -26,7 +28,7 @@
         <div class="shot-heading"><h3>在付款页面记账</h3><span id="background-state">未开启</span></div>
         <p>运行「用 Cashbook 后台记账」时，截图会发给 DeepSeek。明确的单笔自动保存，点结果横幅可修改。开启后会申请通知权限，后台请求发出后无法在应用内取消。</p>
         <button id="background-enable" hidden>同意并开启后台记账</button>
-        <p id="background-hint">请先在上方填写密钥并开启截图记账。</p>
+        <p id="background-hint">未开启时，每次会在发送截图前询问。需先保存密钥。</p>
         <div class="banner-card" aria-label="示例通知">
           <img src="logo.png" width="30" height="30" alt="">
           <div><strong id="background-sample">已记一笔支出</strong><small>点按修改这笔流水</small></div>
@@ -47,6 +49,10 @@
         </div>
         <p>第一步搜索「截屏」或「截取屏幕快照」（Take Screenshot）。不用添加「存储到相簿」。</p>
         <p id="shot-input"></p>
+        <details id="shot-permission"><summary>想先询问，或系统拒绝了截屏？</summary>
+          <p id="shot-before"></p>
+          <p>若系统已拒绝，在「快捷指令」里编辑该指令，打开「详细信息 → 隐私」，若有「重置隐私」可重置后手动运行并按提示授权。系统没有把图传入时，Cashbook 无法替你截屏。受保护页面请改为手动记账。</p>
+        </details>
         <details id="shot-alternative" hidden><summary>想让 Cashbook 自动打开？</summary>
           <p>将第二步改为「用 Cashbook 记账」。这样会打开应用，不需要复制粘贴。只想留在当前页面，请用带「后台」的动作。两种动作只选一个。</p>
         </details>
@@ -63,7 +69,7 @@
         <h3>在付款或收款详情页长按</h3>
         <p id="shot-use"></p>
         <p>首页「待核对」可查看未入账草稿。无法截屏时请手动记账。</p>
-        <button id="shot-test">测试快捷指令 · 不上传</button>
+        <button id="shot-retry">选择一张截图 · 先预览</button>
       </section>
       <section class="shot-options">
         <div class="shot-heading"><h3>应用内顶部提示</h3>
@@ -75,6 +81,17 @@
         <p>仅影响应用内提示。前台识别时点提示可取消入账，已发出的请求可能计费。入账后点金额可修改，提示消失后也能点流水编辑。</p>
       </section>
     </div>
+  </dialog>
+
+  <input id="once-file" type="file" accept="image/*" hidden>
+  <dialog id="once-dialog" aria-labelledby="once-title">
+    <header class="sheet-header"><h2 id="once-title">仅这一次，用这张截图记账？</h2><button data-close class="quiet" id="once-cancel">取消</button></header>
+    <div class="sheet-body stack">
+      <img id="once-preview" alt="本次截图预览">
+      <p class="caption">将这张图片与分类发给 DeepSeek，识别会计费。明确单笔自动入账，存疑先核对。不保存原图，也不会更改自动发送设置。</p>
+      <p class="message" role="status"></p>
+    </div>
+    <footer class="sheet-footer"><button id="once-send" class="primary">仅本次发送并记账</button></footer>
   </dialog>
 
   <dialog id="shot-dialog" aria-labelledby="shot-title">

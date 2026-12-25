@@ -102,9 +102,20 @@ const CashbookReceipts = (() => {
     if (record) return { type: "review", id: record.id, caption: "这张截图已在待核对中" };
   }
 
+  // This marker exists only in the caller for one explicitly approved image.
+  // Bind it to local input and the opt-in generation, never to a model response.
+  function singleUse(state, source) {
+    if (typeof source !== "string" || !/^[a-f0-9]{64}$/.test(source)) throw new Error("截图来源无效");
+    const s = state.shortcut || {};
+    return "once/" + source + "/" + JSON.stringify([s.enabled === true, s.background === true,
+      s.activation || "", s.change || ""]);
+  }
+
   // Duplicate checks and writes must run together, including after network delays.
-  function process(state, { rows, source, priced }) {
-    if (!options(state).enabled) throw new Error("截图记账已关闭，本次未入账");
+  function process(state, { rows, source, priced }, once) {
+    if (once ? once !== singleUse(state, source) : !options(state).enabled) {
+      throw new Error("截图记账已关闭或设置已更改，本次未入账");
+    }
     const prior = queued(state, source);
     if (prior) return prior;
     if (!rows.length) return { type: "manual", caption: "未识别到已完成的交易" };
@@ -150,5 +161,5 @@ const CashbookReceipts = (() => {
     return additions.length;
   }
 
-  return { instructions, extract, options, pending, review, discard, find, prepare, queued, process, confirm };
+  return { instructions, extract, options, pending, review, discard, find, prepare, queued, process, singleUse, confirm };
 })();

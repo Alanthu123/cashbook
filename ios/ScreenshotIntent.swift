@@ -3,6 +3,21 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
+/// Optional first action. Cancellation stops Shortcuts before Apple's separate
+/// Take Screenshot action. It does not grant permission to upload a picture.
+struct ConfirmScreenshotIntent: AppIntent {
+    static var title: LocalizedStringResource = "Cashbook 截屏前询问"
+    static var description = IntentDescription("可选。放在系统「截屏」之前，取消时停止指令。此操作本身不截屏。")
+    static var openAppWhenRun: Bool { false }
+    static var authenticationPolicy: IntentAuthenticationPolicy { .requiresLocalDeviceAuthentication }
+
+    func perform() async throws -> some IntentResult {
+        try await requestConfirmation(result: .result(dialog: "要截取当前页面用于记账吗？请避开密码、验证码或聊天页面。"))
+        try Task.checkCancellation()
+        return .result()
+    }
+}
+
 /// Shortcuts captures the screen *before* this action opens Cashbook.
 /// No custom URL, shared file, pasteboard read or background screen access.
 struct BookScreenshotIntent: AppIntent {
@@ -22,7 +37,7 @@ struct BookScreenshotIntent: AppIntent {
     func perform() async throws -> some IntentResult {
         let payload = try ScreenshotPayload(screenshot)
         try Task.checkCancellation()
-        try await ScreenshotInbox.shared.offer(payload)
+        try await ReceiptAlerts.shared.foreground(payload)
         return .result()
     }
 }
@@ -32,7 +47,7 @@ struct BookScreenshotIntent: AppIntent {
 /// text can also be used by a shortcut's Show Result action if banners are off.
 struct BackgroundBookIntent: AppIntent {
     static var title: LocalizedStringResource = "用 Cashbook 后台记账"
-    static var description = IntentDescription("在当前页面处理一张截屏。开启后台记账后，将图片交给已配置的 DeepSeek，结果可通过本机横幅查看。")
+    static var description = IntentDescription("在当前页面处理一张截屏。未开启自动发送时，逐次询问是否交给 DeepSeek 识别。点通知核对或修改。")
     static var openAppWhenRun: Bool { false }
     static var authenticationPolicy: IntentAuthenticationPolicy { .requiresLocalDeviceAuthentication }
 
@@ -52,7 +67,18 @@ struct BackgroundBookIntent: AppIntent {
             if try await ReceiptAlerts.shared.test(payload) {
                 return .result(value: "测试成功 · 未上传或入账")
             }
-            result = try await ReceiptEngine.shared.book(payload)
+            result = try await ReceiptEngine.shared.book(payload) {
+                #if DEBUG && targetEnvironment(simulator)
+                if await Smoke.enabled {
+                    guard await Smoke.approveOnce else { throw BookError("已取消，本次未发送。") }
+                    return
+                }
+                #endif
+                // A declined/unavailable prompt must never be treated as permission.
+                do {
+                    try await requestConfirmation(result: .result(dialog: "仅这一次把刚才的截图和分类发给 DeepSeek 识别并记账吗？图片可能含个人信息，识别会计费。明确单笔自动入账，存疑待核对。"))
+                } catch { throw CancellationError() }
+            }
         } catch is CancellationError {
             throw CancellationError()
         } catch {
@@ -60,7 +86,7 @@ struct BackgroundBookIntent: AppIntent {
             let reason = (error as? BookError)?.message ?? "截图未保存，请检查账本和存储空间"
             result = ReceiptResult(status: "error", reason: reason)
         }
-        let text = await ReceiptAlerts.shared.finish(result)
+        let text = try await ReceiptAlerts.shared.finish(result)
         return .result(value: text)
     }
 }
@@ -107,11 +133,13 @@ final class ScreenshotInbox {
     static let shared = ScreenshotInbox()
     var onReady: (() -> Void)?
     private var pending: ScreenshotPayload?
+    private var testOnly = false
     private var expires: TimeInterval = 0
 
-    func offer(_ payload: ScreenshotPayload) throws {
+    func offer(_ payload: ScreenshotPayload, testOnly: Bool = false) throws {
         let now = Date.timeIntervalSinceReferenceDate
         guard pending == nil || now >= expires else { throw BookError("上一张截图还在传送，请稍后重试。") }
+        self.testOnly = testOnly
         pending = payload
         expires = now + 20
         let expiry = expires
@@ -126,10 +154,11 @@ final class ScreenshotInbox {
         defer { clear() }
         guard let pending, Date.timeIntervalSinceReferenceDate < expires else { return NSNull() }
         guard accept else { return ["skipped": true] }
-        return ["image": pending.data.base64EncodedString(), "type": pending.type]
+        return ["image": pending.data.base64EncodedString(), "type": pending.type, "testOnly": testOnly]
     }
 
     func clear() {
+        testOnly = false
         pending = nil
         expires = 0
     }

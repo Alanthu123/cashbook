@@ -16,6 +16,9 @@ test -s "$device/Web/BackgroundReceipt.js"
 python3 - "$device/Metadata.appintents/extract.actionsdata" <<'PY'
 import json, sys
 actions = json.load(open(sys.argv[1]))["actions"]
+prompt = actions["ConfirmScreenshotIntent"]
+assert prompt["isDiscoverable"] and not prompt.get("openAppWhenRun") and not prompt.get("parameters")
+assert prompt["authenticationPolicy"] == 2
 for name, foreground in [("BookScreenshotIntent", True), ("BackgroundBookIntent", False)]:
     action = actions[name]
     assert action["isDiscoverable"] and bool(action.get("openAppWhenRun")) is foreground

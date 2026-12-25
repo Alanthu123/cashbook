@@ -123,7 +123,7 @@ actor ReceiptEngine {
         return response
     }
 
-    func book(_ payload: ScreenshotPayload) async throws -> ReceiptResult {
+    func book(_ payload: ScreenshotPayload, confirmOnce: () async throws -> Void) async throws -> ReceiptResult {
         guard !running else { throw BookError("正在识别上一张截图，请勿重复触发") }
         running = true
         defer { running = false }
@@ -131,7 +131,15 @@ actor ReceiptEngine {
         let hash = SHA256.hash(data: payload.data).map { String(format: "%02x", $0) }.joined()
         let rules = try ReceiptRules()
         let start = try await files.snapshot()
-        let begin = try rules.call("begin", [start["value"] ?? "", hash])
+        let encoded = start["value"] ?? ""
+        var begin = try rules.call("begin", [encoded, hash])
+        let once = begin["disabled"] as? Bool == true
+        if once {
+            guard try Vault.exists() else { throw BookError("未发送。请在 Cashbook 设置中先保存 DeepSeek 密钥。") }
+            try await confirmOnce()
+            try Task.checkCancellation()
+            begin = try rules.call("begin", [encoded, hash, true])
+        }
         guard let activation = begin["activation"] as? String, let choices = begin["choices"] as? [String] else {
             throw BookError("请先打开 Cashbook → 截图记账，开启后台记账。本次未发送。")
         }
@@ -140,11 +148,12 @@ actor ReceiptEngine {
         let body = try makeBody(rules, choices: choices, payload: payload)
         let check = try await files.snapshot(start["revision"] ?? "")
         if let newer = check["value"] {
-            let latest = try rules.call("begin", [newer, hash])
+            let latest = try rules.call("begin", [newer, hash, once])
             guard latest["activation"] as? String == activation else { throw BookError("设置已改变，本次截图未发送") }
             if let prior = latest["prior"] as? [String: Any] { return try ReceiptResult(prior) }
         }
         try Task.checkCancellation()
+        guard await !ReceiptAlerts.shared.testing else { throw BookError("测试中，本次截图未发送。") }
         let started = Date()
         let answer = try await send(body)
         try Task.checkCancellation()

@@ -120,3 +120,26 @@ test("a failed save is never reported or cached as a successful write", async ()
   await assert.rejects(store.write(change), /disk/);
   assert.equal(await store.read(s => s.categories.length), 0);
 });
+
+test("one explicit approval applies to one image only and never activates background permission", () => {
+  const initial = ledger.empty();
+  const encoded = JSON.stringify(initial);
+  const decoded = decode(reply([sample]));
+  const once = bg.begin(encoded, hash, true).activation;
+  assert(!bg.begin(encoded, hash, "true").activation);
+  assert.equal(finish(initial, decoded, once).outcome.type, "edit");
+  const saved = finish(initial, decoded, once).state;
+  assert.deepEqual(bg.begin(JSON.stringify(saved), hash), { disabled: true });
+  assert.equal(saved.flows.length, 1);
+  assert(!JSON.stringify(saved).includes("once/"));
+  for (const [s, input] of [[initial, decode(reply([sample]), "c".repeat(64))],
+    [fresh(), decoded], [{ ...initial, shortcut: { enabled: false, change: "changed" } }, decoded]]) {
+    const { outcome, state } = finish(s, input, once);
+    assert.equal(outcome.type, "disabled");
+    assert.equal(state.flows.length, 0);
+    assert.equal(state.usage.length, 1);
+  }
+  assert.equal(finish(saved, decoded, once).outcome.type, "review");
+  assert.equal(finish(initial, decode({}), once).outcome.type, "invalid");
+  assert.equal(finish(fresh(), decoded, "").outcome.type, "disabled");
+});

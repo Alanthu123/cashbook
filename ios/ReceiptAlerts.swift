@@ -64,8 +64,13 @@ final class ReceiptAlerts: NSObject, UNUserNotificationCenterDelegate {
             UserDefaults.standard.removeObject(forKey: testFlag)
             throw BookError("上次测试已中断，本次未发送。请重新打开测试页。")
         }
-        try ScreenshotInbox.shared.offer(payload)
+        try ScreenshotInbox.shared.offer(payload, testOnly: true)
         return true
+    }
+
+    func foreground(_ payload: ScreenshotPayload) throws {
+        if try test(payload) { return }
+        try ScreenshotInbox.shared.offer(payload)
     }
 
     func content(for result: ReceiptResult, showAmount: Bool, preview: Bool) -> UNMutableNotificationContent {
@@ -101,7 +106,7 @@ final class ReceiptAlerts: NSObject, UNUserNotificationCenterDelegate {
         }
         #endif
         let settings = await center.notificationSettings()
-        guard settings.authorizationStatus == .authorized, settings.alertSetting == .enabled else { return false }
+        guard settings.authorizationStatus == .authorized, settings.alertSetting == .enabled, settings.alertStyle != .none else { return false }
         do {
             let key = preview ? "preview" : result.type + "." + result.id
             try await center.add(UNNotificationRequest(identifier: "receipt." + key,
@@ -110,15 +115,19 @@ final class ReceiptAlerts: NSObject, UNUserNotificationCenterDelegate {
         } catch { return false }
     }
 
-    func finish(_ result: ReceiptResult) async -> String {
+    func finish(_ result: ReceiptResult) async throws -> String {
         // Synchronous delivery of an edit/review link is only allowed *after*
         // an explicit notification tap. A normal app resume refreshes the list.
         if ["edit","review","manual","invalid","disabled"].contains(result.type) {
             dirty = true
             ScreenshotInbox.shared.onReady?()
         }
-        _ = await present(result)
-        return result.text(showAmount: previewAmount)
+        let delivered = await present(result)
+        let text = result.text(showAmount: previewAmount)
+        // If banners are denied, surface errors through Shortcuts itself.
+        // Never report an already committed entry as a failed intent.
+        if !delivered && result.type == "error" { throw BookError(text) }
+        return text
     }
 
     func receive(_ info: [AnyHashable: Any]) {

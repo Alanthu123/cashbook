@@ -20,11 +20,12 @@ const BackgroundReceipt = (() => {
       typeof options.activation === "string" && /^[0-9a-f]{32}$/.test(options.activation) &&
       (!expected || options.activation === expected);
   }
-  function begin(encoded, hash) {
+  function begin(encoded, hash, confirmedOnce = false) {
     const state = load(encoded);
-    if (!permitted(state)) return { disabled: true };
+    if (confirmedOnce !== true && !permitted(state)) return { disabled: true };
     const prior = receipts.queued(state, hash);
-    return { prior, choices: ledger.categories(state), activation: state.shortcut.activation };
+    const activation = confirmedOnce === true ? receipts.singleUse(state, hash) : state.shortcut.activation;
+    return { prior, choices: ledger.categories(state), activation };
   }
   function body(choices) {
     // Swift inserts only the image field, after the permission check. Never
@@ -35,17 +36,20 @@ const BackgroundReceipt = (() => {
     const usage = api.flash(time, "截图记账", answer?.usage);
     try {
       const result = api.parseAnswer(answer, choices, 30, (raw, rows) => receipts.extract(raw, rows, hash));
-      return { usage, result: receipts.prepare(result, today) };
-    } catch { return { usage, invalid: true }; }
+      return { usage, hash, result: receipts.prepare(result, today) };
+    } catch { return { usage, hash, invalid: true }; }
   }
   function finish(encoded, activation, decoded) {
     const state = load(encoded);
     if (decoded.usage) state.usage.push(decoded.usage);
     let outcome;
-    if (!permitted(state, activation)) outcome = { type: "disabled" };
+    const once = typeof activation === "string" && activation.startsWith("once/");
+    const allowed = once ? !!decoded.hash && activation === receipts.singleUse(state, decoded.hash) &&
+      (decoded.invalid || decoded.hash === decoded.result?.source) : !!activation && permitted(state, activation);
+    if (!allowed) outcome = { type: "disabled" };
     else if (decoded.invalid) outcome = { type: "invalid" };
     else {
-      outcome = receipts.process(state, decoded.result);
+      outcome = receipts.process(state, decoded.result, once ? activation : undefined);
       if (outcome.type === "edit") outcome.amount = Number(outcome.money).toFixed(2);
     }
     return { value: JSON.stringify(state), outcome };

@@ -55,7 +55,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 }
 
 extension UIColor {
-    static let paper = UIColor(red: 244 / 255, green: 248 / 255, blue: 246 / 255, alpha: 1)
+    static let paper = UIColor(red: 255 / 255, green: 249 / 255, blue: 235 / 255, alpha: 1)
 }
 
 struct BookError: LocalizedError {
@@ -163,6 +163,7 @@ final class BookController: UIViewController, WKNavigationDelegate, WKScriptMess
         if Smoke.enabled {
             if action == "testScreenshot" { return try await Smoke.invoke() }
             if action == "testBackground" { return try await Smoke.invokeBackground() }
+            if action == "testOnce" { return try await Smoke.invokeBackground(approve: true) }
             if action == "testLastTitle" { return Smoke.lastAlert?.title ?? "" }
             if action == "tapAlert" { return try Smoke.tapLast() }
             if action == "api" { return try Smoke.response(args) }
