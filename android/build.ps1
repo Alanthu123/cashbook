@@ -60,7 +60,12 @@ $mobile = (Resolve-Path -LiteralPath "$PSScriptRoot/../mobile").Path
 $utf8 = [System.Text.UTF8Encoding]::new($false)
 Copy-Item -LiteralPath "$mobile/icon-192.png" -Destination "$webAssets/logo.png"
 Copy-Item -LiteralPath "$mobile/journal.js" -Destination "$webAssets/journal.js"
-Copy-Item -LiteralPath "$mobile/art" -Destination $webAssets -Recurse
+# Windows aapt2 can put literal backslashes in nested -A asset names.
+# Add the journal files with Android paths when inserting classes.dex.
+$artNames = @('OFL.txt', 'nunito.woff', 'paper.webp')
+foreach ($animal in 'panda', 'bird', 'rabbit', 'owl', 'fox', 'cat', 'koala') {
+    $artNames += "$animal-stamp.webp", "$animal-sticker.webp"
+}
 $journalHome = [IO.File]::ReadAllText("$mobile/home.html").Replace('    <!-- shortcut -->',
     [IO.File]::ReadAllText("$PSScriptRoot/home-shortcut.html").TrimEnd())
 $index = [IO.File]::ReadAllText("$webAssets/index.html")
@@ -113,8 +118,22 @@ try {
     try {
         $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
             $archive, (Join-Path $dexDir 'classes.dex'), 'classes.dex', [IO.Compression.CompressionLevel]::Optimal)
+        foreach ($name in $artNames) {
+            $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                $archive, "$mobile/art/$name", "assets/art/$name", [IO.Compression.CompressionLevel]::NoCompression)
+        }
     } finally { $archive.Dispose() }
     Invoke-BuildTool $zipalign @('-P', '16', '-f', '4', $unsigned, $aligned)
+    $check = [IO.Compression.ZipFile]::OpenRead($aligned)
+    try {
+        foreach ($entry in $check.Entries) {
+            if ($entry.FullName.Contains('\')) { throw "Invalid Android path: $($entry.FullName)" }
+        }
+        foreach ($name in $artNames) {
+            $entry = $check.GetEntry("assets/art/$name")
+            if (!$entry -or !$entry.Length) { throw "Missing journal asset: $name" }
+        }
+    } finally { $check.Dispose() }
     if ($UnsignedOnly) {
         Invoke-BuildTool $zipalign @('-c', '-P', '16', '4', $aligned)
         New-Item -ItemType Directory -Force (Split-Path -Parent $Output) | Out-Null
